@@ -212,7 +212,7 @@ export function evaluateActionRules(
     });
   }
 
-  // 6. 1930 Golden Hour / Financial Fraud Helpline
+  // 6. 1930 Financial Fraud Helpline
   if (flags.hasFinancialLoss) {
     const tier =
       flags.isGoldenHour || answers.timeElapsed === '2_to_24h' || answers.timeElapsed === 'unsure'
@@ -221,7 +221,7 @@ export function evaluateActionRules(
     actions.push({
       id: 'R_1930_FINANCIAL_FREEZE',
       title: flags.isGoldenHour
-        ? 'Call 1930 Right Now (Golden Hour Fund Freeze)'
+        ? 'Call 1930 Right Now to Report the Debit (CFCFRMS)'
         : 'Call 1930 Immediately to Log Financial Fraud (CFCFRMS)',
       tier,
       steps: [
@@ -230,7 +230,7 @@ export function evaluateActionRules(
         'Write down the Acknowledgement / Complaint Number given by the operator.',
       ],
       whyItMatters:
-        'The 1930 helpline logs your fraud directly into I4C CFCFRMS, alerting receiving banks in real time to place a lien/hold on mule accounts before funds are withdrawn.',
+        'The 1930 helpline logs your fraud directly into I4C CFCFRMS to alert receiving banks and attempt a lien/hold before funds are withdrawn further (freezing or recovery depends on bank trail and cannot be guaranteed).',
       officialRef: 'I4C / Ministry of Home Affairs (1930 CFCFRMS)',
       triggeredBy: [
         'Money deducted / transferred',
@@ -487,8 +487,8 @@ export function evaluateActionRules(
       steps: [
         'Submit a written dispute to your home bank branch (or official grievance email) attaching your cybercrime.gov.in / 1930 Acknowledgement Number and transaction alert screenshots.',
         sharedCredsNote
-          ? 'Important honesty check: When an OTP, PIN, or QR confirmation was entered/shared by the user, RBI rules normally place pre-reporting loss on the customer—however, reporting stops liability for ANY further transactions after reporting and supports 1930 recovery of frozen funds.'
-          : 'For unauthorized third-party breaches where you did not share credentials, reporting within 3 working days establishes Zero Liability; banks must provide a shadow reversal within 10 working days and final resolution within 90 days.',
+          ? 'Important honesty check: When an OTP, PIN, or QR confirmation was entered or shared by the user, RBI guidelines normally place pre-reporting loss on the customer—however, reporting immediately stops liability for ANY further unauthorized transactions after reporting and supports 1930 attempts to hold funds still in transit.'
+          : 'For unauthorized third-party breaches where you did not share credentials, reporting within 3 working days establishes Zero Liability under RBI guidelines (banks must issue a shadow reversal within 10 working days and resolve within 90 days; the burden of proving customer negligence lies on the bank).',
         'If your bank fails to resolve within 30 days or unfairly rejects your claim, file a free appeal with the RBI Integrated Ombudsman at https://cms.rbi.org.in.',
       ],
       whyItMatters:

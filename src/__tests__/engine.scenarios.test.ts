@@ -45,6 +45,7 @@ describe('AfterClick deterministic decision engine — realistic Indian scenario
     expect(result.severity).toBe('CRITICAL');
     expect(result.confirmationStatus).toBe('CONFIRMED_FINANCIAL_INCIDENT');
     expect(result.timeWindowNotice?.type).toBe('golden_hour');
+    expect(result.timeWindowNotice?.detail).toMatch(/cannot be guaranteed|no cutoff window or guarantee/i);
     expect(result.actions[0].id).toBe('R_1930_FINANCIAL_FREEZE');
     expect(result.actions[0].tier).toBe('IMMEDIATE');
     expect(result.actions.some((a) => a.id === 'R_NPCI_UPI_DISPUTE')).toBe(true);

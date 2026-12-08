@@ -12,14 +12,14 @@ describe('AfterClick Interactive UI Flow', () => {
     expect(
       screen.getByText(/Lost Money via UPI, Card, or Net Banking\? Call 1930 Immediately/i)
     ).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /Hide 1930 Info/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Hide 1930/i }));
     expect(
       screen.queryByText(/Lost Money via UPI, Card, or Net Banking\? Call 1930 Immediately/i)
     ).toBeNull();
 
     // Pick "Clicked a Suspicious Link" card directly
     fireEvent.click(screen.getByRole('button', { name: /Clicked a Suspicious Link/i }));
-    expect(screen.getByText(/Step 2 of 2/i)).toBeTruthy();
+    expect(screen.getByText(/Context Assessment/i)).toBeTruthy();
 
     // Submit with default clean answers (no money lost, no credentials shared, no APK)
     fireEvent.click(screen.getByRole('button', { name: /Generate My Prioritized Response Plan/i }));
@@ -34,7 +34,9 @@ describe('AfterClick Interactive UI Flow', () => {
     window.scrollTo = vi.fn();
     render(<App />);
 
-    expect(screen.getByText(/What happened\? Get clear, prioritized steps/i)).toBeTruthy();
+    expect(
+      screen.getByText(/Clicked a suspicious link, installed an app, or lost money\?/i)
+    ).toBeTruthy();
 
     // Privacy guardrail blocks secret patterns in quick helper
     const quickBox = screen.getByLabelText(/Describe what happened without entering passwords/i);
@@ -48,7 +50,7 @@ describe('AfterClick Interactive UI Flow', () => {
 
     // Suggests malicious_apk and allows direct navigation
     fireEvent.click(screen.getByRole('button', { name: /Assess This/i }));
-    expect(screen.getByText(/Step 2 of 2/i)).toBeTruthy();
+    expect(screen.getByText(/Context Assessment/i)).toBeTruthy();
 
     // Select "Yes — money has already been debited" to trigger conditional paymentMethod question
     fireEvent.click(screen.getByLabelText(/Yes — money has already been debited/i));
@@ -76,6 +78,8 @@ describe('AfterClick Interactive UI Flow', () => {
 
     // Reset session wipes back to landing
     fireEvent.click(screen.getByRole('button', { name: /Clear Session/i }));
-    expect(screen.getByText(/What happened\? Get clear, prioritized steps/i)).toBeTruthy();
+    expect(
+      screen.getByText(/Clicked a suspicious link, installed an app, or lost money\?/i)
+    ).toBeTruthy();
   });
 });

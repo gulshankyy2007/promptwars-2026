@@ -10,6 +10,12 @@ import type { IncidentAnswers, ScenarioId } from './engine/types';
 
 type AppStep = 'landing' | 'questions' | 'results';
 
+function scrollTopImmediate() {
+  if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+    window.scrollTo(0, 0);
+  }
+}
+
 export function App() {
   const [step, setStep] = useState<AppStep>('landing');
   const [selectedScenario, setSelectedScenario] = useState<ScenarioId | null>(null);
@@ -19,7 +25,7 @@ export function App() {
     setSelectedScenario(scenarioId);
     setAnswers(buildInitialAnswers(scenarioId));
     setStep('questions');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollTopImmediate();
   };
 
   const handleChangeAnswer = <K extends keyof IncidentAnswers>(
@@ -37,14 +43,14 @@ export function App() {
 
   const handleSubmitQuestions = () => {
     setStep('results');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollTopImmediate();
   };
 
   const handleReset = () => {
     setStep('landing');
     setSelectedScenario(null);
     setAnswers(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollTopImmediate();
   };
 
   const assessmentResult = useMemo(() => {
@@ -60,6 +66,31 @@ export function App() {
       <Header hasActiveSession={step !== 'landing'} onReset={handleReset} />
 
       <main className="container main-content">
+        {step !== 'landing' && (
+          <nav className="stepper-bar no-print" aria-label="Assessment progress">
+            <span className="stepper-item done">
+              <span className="stepper-dot">1</span>
+              <span>Incident Selected</span>
+            </span>
+            <span className="stepper-sep" aria-hidden="true">
+              /
+            </span>
+            <span
+              className={`stepper-item ${step === 'questions' ? 'active' : 'done'}`}
+            >
+              <span className="stepper-dot">2</span>
+              <span>Context Questions</span>
+            </span>
+            <span className="stepper-sep" aria-hidden="true">
+              /
+            </span>
+            <span className={`stepper-item ${step === 'results' ? 'active' : ''}`}>
+              <span className="stepper-dot">3</span>
+              <span>Response Plan</span>
+            </span>
+          </nav>
+        )}
+
         {step === 'landing' && <LandingTriage onSelectScenario={handleSelectScenario} />}
 
         {step === 'questions' && selectedScenario && answers && (
@@ -77,7 +108,7 @@ export function App() {
             result={assessmentResult}
             onEditAnswers={() => {
               setStep('questions');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              scrollTopImmediate();
             }}
             onStartOver={handleReset}
           />

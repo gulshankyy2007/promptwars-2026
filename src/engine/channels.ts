@@ -19,7 +19,7 @@ const CHANNEL_CATALOG: Record<string, ChannelTemplate> = {
     actionSummary:
       '24x7 toll-free helpline that logs financial cyber fraud directly into CFCFRMS to alert banks and freeze/put a lien on stolen funds.',
     phone: '1930',
-    categoryHint: 'Financial Fraud (Golden Hour Emergency)',
+    categoryHint: 'Financial Fraud (Immediate Emergency)',
   },
   bank_fraud_desk: {
     id: 'bank_fraud_desk',

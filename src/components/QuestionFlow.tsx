@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react';
 import { getScenarioById, getVisibleQuestions } from '../engine/scenarios';
 import type { IncidentAnswers, ScenarioId } from '../engine/types';
 
@@ -21,86 +21,135 @@ export function QuestionFlow({
   const visibleQuestions = getVisibleQuestions(scenarioId, answers);
 
   return (
-    <div>
-      <div className="flow-header">
-        <div>
-          <span className="badge badge-neutral" style={{ marginBottom: 6 }}>
-            Step 2 of 2 • Contextual Assessment
+    <div className="workspace-split">
+      {/* Left Sticky Context Sidebar */}
+      <aside className="sticky-rail" aria-label="Selected incident context">
+        <div className="card">
+          <span className="badge badge-neutral" style={{ marginBottom: 10 }}>
+            Context Assessment
           </span>
-          <h1 style={{ margin: 0, fontSize: '1.45rem' }}>{scenario.title}</h1>
-        </div>
-        <button type="button" className="btn btn-secondary" onClick={onBack}>
-          <ArrowLeft size={16} aria-hidden="true" />
-          Change Scenario
-        </button>
-      </div>
+          <h1 style={{ margin: '0 0 8px', fontSize: '1.22rem', lineHeight: 1.3 }}>
+            {scenario.title}
+          </h1>
+          <p style={{ margin: '0 0 14px', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
+            {scenario.description}
+          </p>
 
-      <p className="section-subtitle">
-        Answer {visibleQuestions.length} quick context questions below. Changing an answer
-        automatically updates follow-up questions and changes the priority of your response plan.
-      </p>
+          <div
+            style={{
+              padding: '10px 12px',
+              borderRadius: '8px',
+              background: 'var(--bg)',
+              border: '1px solid var(--border-subtle)',
+              fontSize: '0.84rem',
+              marginBottom: 14,
+            }}
+          >
+            <strong>{visibleQuestions.length} adaptive questions</strong> currently apply. Changing
+            an answer automatically shows or hides follow-up questions and changes action priority.
+          </div>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          onSubmit();
-        }}
-      >
-        <div className="question-stack">
-          {visibleQuestions.map((question, idx) => {
-            const currentVal = String(answers[question.id]);
-            return (
-              <fieldset key={question.id} className="question-card" style={{ margin: 0 }}>
-                <div className="question-num">
-                  Question {idx + 1} of {visibleQuestions.length}
-                </div>
-                <legend className="question-prompt">{question.prompt}</legend>
-                <p className="question-why">Why this matters: {question.whyWeAsk}</p>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: 8,
+              fontSize: '0.8rem',
+              color: 'var(--low)',
+              marginBottom: 16,
+            }}
+          >
+            <ShieldCheck size={16} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+            <span>Answers stay in browser memory only. Never enter passwords, OTPs, or PINs.</span>
+          </div>
 
-                <div className="options-list">
-                  {question.options.map((opt) => {
-                    const isSelected = currentVal === opt.value;
-                    return (
-                      <label
-                        key={opt.value}
-                        className={`option-label ${isSelected ? 'selected' : ''}`}
-                      >
-                        <input
-                          type="radio"
-                          name={question.id}
-                          value={opt.value}
-                          checked={isSelected}
-                          onChange={() =>
-                            onChangeAnswer(
-                              question.id,
-                              opt.value as IncidentAnswers[typeof question.id]
-                            )
-                          }
-                        />
-                        <span>
-                          <span className="option-text">{opt.label}</span>
-                          {opt.helper && <span className="option-helper">{opt.helper}</span>}
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </fieldset>
-            );
-          })}
-        </div>
-
-        <div className="flow-submit-bar">
-          <button type="button" className="btn btn-secondary" onClick={onBack}>
-            <ArrowLeft size={16} aria-hidden="true" />
-            Back
-          </button>
-          <button type="submit" className="btn btn-primary">
-            Generate My Prioritized Response Plan
-            <ArrowRight size={16} aria-hidden="true" />
+          <button type="button" className="btn btn-secondary btn-sm" onClick={onBack}>
+            <ArrowLeft size={15} aria-hidden="true" />
+            Change Scenario
           </button>
         </div>
-      </form>
+      </aside>
+
+      {/* Right Guided Question Stack */}
+      <section aria-label="Follow-up context questions">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            onSubmit();
+          }}
+        >
+          <div className="question-stack">
+            {visibleQuestions.map((question, idx) => {
+              const currentVal = String(answers[question.id]);
+              const headingId = `q-prompt-${question.id}`;
+
+              return (
+                <div
+                  key={question.id}
+                  className="question-card"
+                  role="radiogroup"
+                  aria-labelledby={headingId}
+                >
+                  <div className="question-head">
+                    <span className="question-num-badge">
+                      Question {String(idx + 1).padStart(2, '0')} of{' '}
+                      {String(visibleQuestions.length).padStart(2, '0')}
+                    </span>
+                  </div>
+
+                  <h2 id={headingId} className="question-prompt">
+                    {question.prompt}
+                  </h2>
+
+                  <p className="question-why">
+                    <strong>Why this matters:</strong> {question.whyWeAsk}
+                  </p>
+
+                  <div className="options-list">
+                    {question.options.map((opt) => {
+                      const isSelected = currentVal === opt.value;
+                      return (
+                        <label
+                          key={opt.value}
+                          className={`option-label ${isSelected ? 'selected' : ''}`}
+                        >
+                          <input
+                            type="radio"
+                            name={question.id}
+                            value={opt.value}
+                            checked={isSelected}
+                            onChange={() =>
+                              onChangeAnswer(
+                                question.id,
+                                opt.value as IncidentAnswers[typeof question.id]
+                              )
+                            }
+                          />
+                          <span>
+                            <span className="option-text">{opt.label}</span>
+                            {opt.helper && <span className="option-helper">{opt.helper}</span>}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="flow-submit-bar">
+            <button type="button" className="btn btn-secondary" onClick={onBack}>
+              <ArrowLeft size={16} aria-hidden="true" />
+              Back to Scenarios
+            </button>
+            <button type="submit" className="btn btn-primary">
+              Generate My Prioritized Response Plan
+              <ArrowRight size={16} aria-hidden="true" />
+            </button>
+          </div>
+        </form>
+      </section>
     </div>
   );
 }

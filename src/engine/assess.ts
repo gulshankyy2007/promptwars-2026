@@ -116,9 +116,9 @@ function buildTimeWindowNotice(
     if (flags.isGoldenHour) {
       return {
         type: 'golden_hour',
-        title: 'Golden Hour Active (< 2 Hours) — Call 1930 Immediately',
+        title: 'Recent Financial Debit (< 2 Hours) — Call 1930 Right Away',
         detail:
-          'You are within the critical first 1–2 hours when 1930 (CFCFRMS) has the highest likelihood of freezing funds in receiving mule accounts before withdrawal.',
+          'Prompt reporting to 1930 (CFCFRMS) gives banks an earlier opportunity to attempt a hold on receiving accounts before funds move further. There is no cutoff window or guarantee of recovery—report immediately regardless of time elapsed.',
       };
     }
     if (flags.isWithinThreeDays) {
@@ -126,7 +126,7 @@ function buildTimeWindowNotice(
         type: 'rbi_3_day_window',
         title: 'Inside RBI 3-Working-Day Reporting Window',
         detail:
-          'Report in writing to your bank within 3 working days of the transaction alert to preserve zero/limited liability protections under RBI guidelines (DBR.No.Leg.BC.78/09.07.005/2017-18).',
+          'Report in writing to your bank within 3 working days of receiving the alert to preserve applicable zero or limited liability protections under RBI guidelines (DBR.No.Leg.BC.78/09.07.005/2017-18).',
       };
     }
     return {
@@ -164,7 +164,7 @@ function buildHeadline(
     return 'Isolate the device offline and remove the suspicious app BEFORE touching banking passwords.';
   }
   if (flags.hasFinancialLoss && flags.isGoldenHour) {
-    return 'Golden Hour emergency: Dial 1930 and freeze your bank/UPI channels immediately.';
+    return 'Report immediately: Dial 1930 and freeze exposed bank or UPI channels right away.';
   }
   if (flags.hasFinancialLoss) {
     return 'Report the fraudulent debit on 1930, freeze exposed bank channels, and notify your bank in writing.';

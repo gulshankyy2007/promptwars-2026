@@ -12,7 +12,7 @@
 When ordinary internet users in India realize they clicked a suspicious link, installed an `.apk` file from WhatsApp, shared an OTP, or lost money via UPI, guidance is fragmented and generic. Different incidents demand very different response sequences:
 
 - Someone who **tapped a phishing link and closed it immediately** needs calm verification and scam-sender reporting (`Sanchar Saathi Chakshu`), not bank account lockouts or `1930` fund-freeze calls.
-- Someone who **lost money via UPI within the last 1–2 hours ("Golden Hour")** needs immediate `1930` (CFCFRMS) reporting, official bank channel freezing, and written bank notification within **3 working days** under RBI guidelines.
+- Someone who **lost money via UPI or card** needs prompt `1930` (CFCFRMS) reporting to attempt a hold on funds, official bank channel freezing, and written bank notification within **3 working days** under RBI guidelines (without claiming any guaranteed recovery window).
 - Someone who **still has a malicious APK or AnyDesk/TeamViewer session active** must cut network access and uninstall the app *before* changing banking passwords—or use a separate clean device—so the attacker does not steal the new password too.
 
 AfterClick turns chaotic post-incident stress into a clear, context-specific action plan in under 60 seconds.
@@ -38,7 +38,7 @@ AfterClick evaluates context using a two-layer deterministic pipeline (`src/engi
    - Questions adapt dynamically to the selected scenario and prior answers (e.g., Digital Arrest coercion vs remote-access tech support; lost phone vs scam SMS only; UPI payment method when financial deduction is selected).
 3. **Rule Engine & Safety-First Ordering (`src/engine/rules.ts`, `src/engine/assess.ts`):**
    - **Confirmed vs Suspected Classification:** Distinguishes `Confirmed Financial Incident`, `Confirmed Compromise / Active Intrusion Risk`, `Suspected Exposure`, and `Attempted Scam — No Compromise Confirmed`.
-   - **Time-Window Logic:** Applies Golden Hour (`< 2 hours`) urgency and RBI Customer Protection Circular (`DBR.No.Leg.BC.78/09.07.005/2017-18`) 3-working-day reporting guidance, 10-working-day shadow reversal timelines, and honest handling of shared-OTP vs third-party breach liability.
+   - **Time-Window Logic:** Applies prompt-reporting urgency and RBI Customer Protection Circular (`DBR.No.Leg.BC.78/09.07.005/2017-18`) 3-working-day reporting guidance, 10-working-day shadow reversal timelines, and honest handling of shared-OTP vs third-party breach liability—without promising a fixed cutoff or guaranteed recovery.
    - **Clean-Device Containment Rule:** When an active APK or remote-access app is reported, isolation (`Airplane Mode` + app removal) is placed at Priority #1 ahead of password resets, which explicitly instruct using a separate clean device.
    - **Ranked Official Reporting Channels (`src/engine/channels.ts`):** Ranks `1930` (I4C CFCFRMS), `cybercrime.gov.in`, bank fraud desks, `NPCI` UPI dispute escalation, `RBI CMS Ombudsman` (`cms.rbi.org.in`), `DoT Sanchar Saathi` (`Chakshu`, `CEIR`, `TAFCOP`), and `CERT-In` (`incident@cert-in.org.in` / `1800-11-4949`) by context relevance.
    - **Explainability:** Every recommendation lists *why it matters*, the *official source*, and *which user answers triggered it*.

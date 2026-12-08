@@ -37,6 +37,7 @@ export function AssessmentView({
   const [completedEvidence, setCompletedEvidence] = useState<Set<string>>(() => new Set());
   const [optionalNote, setOptionalNote] = useState('');
   const [copied, setCopied] = useState(false);
+  const [copyError, setCopyError] = useState(false);
 
   const notePrivacy = useMemo(() => inspectSensitiveData(optionalNote), [optionalNote]);
 
@@ -90,25 +91,51 @@ export function AssessmentView({
       optionalNote: notePrivacy.hasSensitiveData ? notePrivacy.redactedText : optionalNote,
       format: 'txt',
     });
+    setCopyError(false);
+
     try {
-      await navigator.clipboard.writeText(content);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2500);
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(content);
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 2500);
+        return;
+      }
     } catch {
-      // Fallback ignored if clipboard permissions restricted
+      // Fall through to legacy textarea copy fallback
     }
+
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = content;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      if (ok) {
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 2500);
+        return;
+      }
+    } catch {
+      // Both clipboard paths blocked
+    }
+
+    setCopyError(true);
   };
 
   const tiers: PriorityTier[] = ['IMMEDIATE', 'URGENT', 'FOLLOW_UP', 'HARDENING'];
 
   return (
     <div className="assessment-stack">
-      <div className="flow-header no-print" style={{ marginBottom: 0 }}>
-        <button type="button" className="btn btn-secondary" onClick={onEditAnswers}>
-          <ArrowLeft size={16} aria-hidden="true" />
+      <div className="flow-topbar no-print">
+        <button type="button" className="btn btn-secondary btn-sm" onClick={onEditAnswers}>
+          <ArrowLeft size={15} aria-hidden="true" />
           Adjust Answers
         </button>
-        <button type="button" className="btn btn-ghost" onClick={onStartOver}>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={onStartOver}>
           Assess Different Incident
         </button>
       </div>
@@ -131,251 +158,337 @@ export function AssessmentView({
             <strong>{result.timeWindowNotice.title}:</strong> {result.timeWindowNotice.detail}
           </div>
         )}
+
+        <nav className="jump-pills no-print" aria-label="Jump to section">
+          <a className="jump-pill" href="#sec-do-not">
+            What NOT To Do
+          </a>
+          <a className="jump-pill" href="#sec-actions">
+            Action Plan ({result.actions.length})
+          </a>
+          <a className="jump-pill" href="#sec-evidence">
+            Evidence ({result.evidenceChecklist.length})
+          </a>
+          <a className="jump-pill" href="#sec-channels">
+            Official Channels ({result.officialChannels.length})
+          </a>
+          <a className="jump-pill" href="#sec-export">
+            Save Report
+          </a>
+        </nav>
       </section>
 
-      {/* Critical Anti-Patterns */}
-      <section className="do-not-box" aria-labelledby="do-not-heading">
-        <h2 id="do-not-heading">
-          <AlertOctagon size={18} aria-hidden="true" />
-          What NOT To Do Right Now
-        </h2>
-        <ul>
-          {result.doNotDo.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-      </section>
-
-      {/* Prioritized Action Plan */}
-      <section className="card" aria-labelledby="actions-heading">
-        <div className="progress-row">
-          <div>
-            <h2 id="actions-heading" className="section-title" style={{ margin: 0 }}>
-              Prioritized Response Checklist
+      <div className="results-split">
+        {/* Main Column: Guardrails + Prioritized Actions + Evidence */}
+        <div className="assessment-stack">
+          <section
+            id="sec-do-not"
+            className="do-not-box anchor-section"
+            aria-labelledby="do-not-heading"
+          >
+            <h2 id="do-not-heading">
+              <AlertOctagon size={18} aria-hidden="true" />
+              What NOT To Do Right Now
             </h2>
-            <p className="section-subtitle" style={{ margin: '4px 0 0' }}>
-              Follow these steps in order. Every recommendation shows why it matters and which
-              context rules triggered it.
-            </p>
-          </div>
-          <strong style={{ fontSize: '0.92rem', whiteSpace: 'nowrap' }}>
-            {completedActions.size} / {result.actions.length} done ({progressPct}%)
-          </strong>
-        </div>
+            <ul>
+              {result.doNotDo.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </section>
 
-        <div className="progress-bar-track no-print" aria-hidden="true">
-          <div className="progress-bar-fill" style={{ width: `${progressPct}%` }} />
-        </div>
+          <section
+            id="sec-actions"
+            className="card anchor-section"
+            aria-labelledby="actions-heading"
+          >
+            <div className="progress-row">
+              <div>
+                <h2 id="actions-heading" className="section-heading">
+                  Prioritized Response Checklist
+                </h2>
+                <p className="section-sub" style={{ marginBottom: 0 }}>
+                  Follow in priority order. Each action explains why it matters and what triggered it.
+                </p>
+              </div>
+              <span className="progress-counter">
+                {completedActions.size} / {result.actions.length} done ({progressPct}%)
+              </span>
+            </div>
 
-        {tiers.map((tier) => {
-          const tierActions = result.actions.filter((a) => a.tier === tier);
-          if (tierActions.length === 0) return null;
+            <div className="progress-bar-track no-print" aria-hidden="true">
+              <div className="progress-bar-fill" style={{ width: `${progressPct}%` }} />
+            </div>
 
-          return (
-            <div key={tier} className="tier-group">
-              <h3 className="tier-heading">{TIER_META[tier].title}</h3>
-              {tierActions.map((action) => {
-                const isDone = completedActions.has(action.id);
-                return (
-                  <article
-                    key={action.id}
-                    className={`action-card ${isDone ? 'completed' : ''}`}
-                  >
-                    <div className="action-top">
-                      <input
-                        type="checkbox"
-                        className="action-checkbox no-print"
-                        checked={isDone}
-                        onChange={() => toggleAction(action.id)}
-                        aria-label={`Mark "${action.title}" complete`}
-                      />
-                      <div style={{ flex: 1 }}>
-                        <h4 className="action-title">{action.title}</h4>
-                        <ol className="action-steps">
-                          {action.steps.map((step) => (
-                            <li key={step}>{step}</li>
-                          ))}
-                        </ol>
-                        <div className="action-meta">
-                          <div>
-                            <strong>Why this matters:</strong> {action.whyItMatters}
-                          </div>
-                          <div className="rule-trace">
-                            <strong>Source:</strong> {action.officialRef} &bull;{' '}
-                            <strong>Triggered by:</strong> {action.triggeredBy.join(' | ')}
+            {tiers.map((tier) => {
+              const tierActions = result.actions.filter((a) => a.tier === tier);
+              if (tierActions.length === 0) return null;
+
+              return (
+                <div key={tier} className="tier-group">
+                  <h3 className="tier-heading">{TIER_META[tier].title}</h3>
+                  {tierActions.map((action) => {
+                    const isDone = completedActions.has(action.id);
+                    return (
+                      <article
+                        key={action.id}
+                        className={`action-card ${isDone ? 'completed' : ''}`}
+                      >
+                        <div className="action-top">
+                          <input
+                            type="checkbox"
+                            className="action-checkbox no-print"
+                            checked={isDone}
+                            onChange={() => toggleAction(action.id)}
+                            aria-label={`Mark "${action.title}" complete`}
+                          />
+                          <div style={{ flex: 1 }}>
+                            <h4 className="action-title">{action.title}</h4>
+                            <ol className="action-steps">
+                              {action.steps.map((step) => (
+                                <li key={step}>{step}</li>
+                              ))}
+                            </ol>
+                            <div className="action-meta">
+                              <div>
+                                <strong>Why this matters:</strong> {action.whyItMatters}
+                              </div>
+                              <div className="rule-trace">
+                                <strong>Source:</strong> {action.officialRef} &bull;{' '}
+                                <strong>Triggered by:</strong> {action.triggeredBy.join(' | ')}
+                              </div>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                    </div>
-                  </article>
+                      </article>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </section>
+
+          <section
+            id="sec-evidence"
+            className="card anchor-section"
+            aria-labelledby="evidence-heading"
+          >
+            <h2 id="evidence-heading" className="section-heading">
+              Evidence to Preserve
+            </h2>
+            <p className="section-sub">
+              Gather these safely before deleting chats or uninstalling apps. Never share OTPs or
+              PINs as evidence.
+            </p>
+
+            <div className="evidence-list">
+              {result.evidenceChecklist.map((ev) => {
+                const isChecked = completedEvidence.has(ev.id);
+                return (
+                  <label key={ev.id} className="evidence-item">
+                    <input
+                      type="checkbox"
+                      className="action-checkbox no-print"
+                      checked={isChecked}
+                      onChange={() => toggleEvidence(ev.id)}
+                    />
+                    <span>
+                      <strong style={{ display: 'block', fontSize: '0.93rem' }}>{ev.label}</strong>
+                      <span
+                        style={{
+                          display: 'block',
+                          fontSize: '0.86rem',
+                          color: 'var(--text-secondary)',
+                        }}
+                      >
+                        {ev.detail}
+                      </span>
+                      <span
+                        style={{
+                          display: 'block',
+                          fontSize: '0.76rem',
+                          color: 'var(--text-muted)',
+                          marginTop: 2,
+                        }}
+                      >
+                        Needed for: {ev.requiredFor}
+                      </span>
+                    </span>
+                  </label>
                 );
               })}
             </div>
-          );
-        })}
-      </section>
-
-      {/* Evidence Preservation Checklist */}
-      <section className="card" aria-labelledby="evidence-heading">
-        <h2 id="evidence-heading" className="section-title">
-          Evidence to Preserve
-        </h2>
-        <p className="section-subtitle">
-          Collect these details safely before deleting messages or uninstalling apps. Never share
-          your PINs or OTPs when preserving evidence.
-        </p>
-
-        <div className="evidence-list">
-          {result.evidenceChecklist.map((ev) => {
-            const isChecked = completedEvidence.has(ev.id);
-            return (
-              <label key={ev.id} className="evidence-item" style={{ cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  className="action-checkbox no-print"
-                  checked={isChecked}
-                  onChange={() => toggleEvidence(ev.id)}
-                />
-                <span>
-                  <strong style={{ display: 'block', fontSize: '0.95rem' }}>{ev.label}</strong>
-                  <span style={{ display: 'block', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
-                    {ev.detail}
-                  </span>
-                  <span style={{ display: 'block', fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: 2 }}>
-                    Needed for: {ev.requiredFor}
-                  </span>
-                </span>
-              </label>
-            );
-          })}
+          </section>
         </div>
-      </section>
 
-      {/* Official Reporting Channels */}
-      <section className="card" aria-labelledby="channels-heading">
-        <h2 id="channels-heading" className="section-title">
-          Relevant Official Reporting Channels (Ranked for Your Situation)
-        </h2>
-        <p className="section-subtitle">
-          Ordered by urgency for your specific context so you do not waste time on the wrong portal.
-        </p>
+        {/* Right Action Rail: Official Channels + Export + Context */}
+        <aside className="sticky-rail">
+          <section
+            id="sec-channels"
+            className="card anchor-section"
+            aria-labelledby="channels-heading"
+          >
+            <h2 id="channels-heading" className="section-heading">
+              Official Reporting Channels
+            </h2>
+            <p className="section-sub">
+              Ranked by relevance for your answers so you start in the right place.
+            </p>
 
-        <div className="channel-list">
-          {result.officialChannels.map((ch) => (
-            <div key={ch.id} className="channel-card">
-              <div className="channel-top">
-                <div>
-                  <span className="channel-rank">#{ch.rank}</span>
-                  <strong>{ch.name}</strong>
+            <div className="channel-list">
+              {result.officialChannels.map((ch) => (
+                <div
+                  key={ch.id}
+                  className={`channel-card ${ch.rank === 1 ? 'channel-card-top' : ''}`}
+                >
+                  <div className="channel-top">
+                    <div>
+                      <span className="channel-rank">#{ch.rank}</span>
+                      <strong style={{ fontSize: '0.92rem' }}>{ch.name}</strong>
+                    </div>
+                  </div>
+                  <div style={{ fontSize: '0.77rem', color: 'var(--text-muted)', marginBottom: 4 }}>
+                    {ch.authority} &bull; {ch.categoryHint}
+                  </div>
+                  <p style={{ margin: '0 0 6px', fontSize: '0.85rem' }}>{ch.actionSummary}</p>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--primary)' }}>
+                    <strong>Why ranked here:</strong> {ch.relevanceReason}
+                  </div>
+
+                  <div className="channel-links">
+                    {ch.phone && (
+                      <a href={`tel:${ch.phone}`}>
+                        <PhoneCall
+                          size={13}
+                          style={{ verticalAlign: 'text-bottom', marginRight: 4 }}
+                        />
+                        Call {ch.phone}
+                      </a>
+                    )}
+                    {ch.url && (
+                      <a href={ch.url} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink
+                          size={13}
+                          style={{ verticalAlign: 'text-bottom', marginRight: 4 }}
+                        />
+                        {ch.url}
+                      </a>
+                    )}
+                    {ch.email && <a href={`mailto:${ch.email}`}>Email: {ch.email}</a>}
+                  </div>
                 </div>
-                <span className="badge badge-neutral">{ch.categoryHint}</span>
-              </div>
-              <div style={{ fontSize: '0.83rem', color: 'var(--text-muted)', marginBottom: 4 }}>
-                {ch.authority}
-              </div>
-              <p style={{ margin: '0 0 6px', fontSize: '0.9rem' }}>{ch.actionSummary}</p>
-              <div style={{ fontSize: '0.86rem', color: 'var(--primary)' }}>
-                <strong>Why ranked here:</strong> {ch.relevanceReason}
-              </div>
-
-              <div className="channel-links">
-                {ch.phone && (
-                  <a href={`tel:${ch.phone}`}>
-                    <PhoneCall size={14} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} />
-                    Call {ch.phone}
-                  </a>
-                )}
-                {ch.url && (
-                  <a href={ch.url} target="_blank" rel="noopener noreferrer">
-                    <ExternalLink size={14} style={{ verticalAlign: 'text-bottom', marginRight: 4 }} />
-                    {ch.url}
-                  </a>
-                )}
-                {ch.email && (
-                  <a href={`mailto:${ch.email}`}>Email: {ch.email}</a>
-                )}
-              </div>
+              ))}
             </div>
-          ))}
-        </div>
-      </section>
+          </section>
 
-      {/* Save / Print Incident Summary */}
-      <section className="card no-print" aria-labelledby="export-heading">
-        <h2 id="export-heading" className="section-title">
-          <FileText size={18} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
-          Save Your Personal Incident Summary
-        </h2>
-        <p className="section-subtitle">
-          Save this action plan &amp; checklist for reporting or printing. Optional notes stay purely
-          in memory and are checked automatically against accidental OTP/PIN/card input.
-        </p>
+          <section
+            id="sec-export"
+            className="card no-print anchor-section"
+            aria-labelledby="export-heading"
+          >
+            <h2 id="export-heading" className="section-heading">
+              <FileText size={17} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
+              Save Incident Summary
+            </h2>
+            <p className="section-sub">
+              Keep a personal copy for reporting. Optional notes stay in memory only and redact
+              detected secrets automatically.
+            </p>
 
-        <label
-          htmlFor="summary-note-input"
-          style={{ display: 'block', fontSize: '0.88rem', fontWeight: 600, marginBottom: 6 }}
-        >
-          Optional non-sensitive reference note (e.g., Bank name, time observed, 1930 Ticket ID):
-        </label>
-        <textarea
-          id="summary-note-input"
-          className="text-input"
-          rows={2}
-          value={optionalNote}
-          onChange={(e) => setOptionalNote(e.target.value)}
-          placeholder="Example: SBI savings alert at 1:15 PM, called 1930 at 1:40 PM, Acknowledgement #..."
-        />
+            <label
+              htmlFor="summary-note-input"
+              style={{ display: 'block', fontSize: '0.83rem', fontWeight: 600, marginBottom: 6 }}
+            >
+              Optional non-sensitive reference note (e.g., Bank name, time, 1930 Ticket ID):
+            </label>
+            <textarea
+              id="summary-note-input"
+              className="text-input"
+              rows={2}
+              value={optionalNote}
+              onChange={(e) => setOptionalNote(e.target.value)}
+              placeholder="Example: SBI alert at 1:15 PM, called 1930, Ack #..."
+            />
 
-        {notePrivacy.hasSensitiveData && (
-          <div className="privacy-alert" role="alert">
-            <div className="privacy-alert-header">
-              <span>
-                <ShieldAlert size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
-                Sensitive Secret Detected — Export Will Redact Automatically
-              </span>
+            {notePrivacy.hasSensitiveData && (
+              <div className="privacy-alert" role="alert">
+                <div className="privacy-alert-header">
+                  <span>
+                    <ShieldAlert size={15} style={{ verticalAlign: 'text-bottom', marginRight: 5 }} />
+                    Sensitive Secret Detected — Export Will Redact Automatically
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => setOptionalNote(notePrivacy.redactedText)}
+                  >
+                    Redact Note Now
+                  </button>
+                </div>
+                <div>
+                  Detected: {notePrivacy.findings.map((f) => f.label).join(', ')}. Never record
+                  OTPs, PINs, passwords, or full card/Aadhaar numbers.
+                </div>
+              </div>
+            )}
+
+            <div className="export-actions">
               <button
                 type="button"
-                className="btn btn-secondary"
-                style={{ minHeight: 32, padding: '4px 10px', fontSize: '0.8rem' }}
-                onClick={() => setOptionalNote(notePrivacy.redactedText)}
+                className="btn btn-primary btn-sm"
+                onClick={() => downloadSummary('txt')}
               >
-                Redact Note Now
+                <Download size={14} aria-hidden="true" />
+                Save .txt
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => downloadSummary('md')}
+              >
+                <Download size={14} aria-hidden="true" />
+                Save .md
+              </button>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={copySummary}>
+                {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                {copied ? 'Copied!' : 'Copy Plan'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => window.print()}
+              >
+                <Printer size={14} aria-hidden="true" />
+                Print / PDF
               </button>
             </div>
-            <div>
-              Detected: {notePrivacy.findings.map((f) => f.label).join(', ')}. Never record OTPs,
-              PINs, passwords, or full card/Aadhaar numbers in notes.
-            </div>
-          </div>
-        )}
+            {copyError && (
+              <p
+                role="status"
+                style={{
+                  margin: '8px 0 0',
+                  fontSize: '0.82rem',
+                  color: 'var(--critical)',
+                  fontWeight: 600,
+                }}
+              >
+                Clipboard access was blocked by this browser—use Save .txt or Save .md instead.
+              </p>
+            )}
+          </section>
 
-        <div className="export-actions">
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => downloadSummary('txt')}
-          >
-            <Download size={16} aria-hidden="true" />
-            Download Summary (.txt)
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={() => downloadSummary('md')}
-          >
-            <Download size={16} aria-hidden="true" />
-            Download Markdown (.md)
-          </button>
-          <button type="button" className="btn btn-secondary" onClick={copySummary}>
-            {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-            {copied ? 'Copied!' : 'Copy Summary'}
-          </button>
-          <button type="button" className="btn btn-secondary" onClick={() => window.print()}>
-            <Printer size={16} aria-hidden="true" />
-            Print / Save as PDF
-          </button>
-        </div>
-      </section>
+          <section className="card" aria-labelledby="context-snapshot-heading">
+            <h2 id="context-snapshot-heading" className="section-heading" style={{ fontSize: '0.96rem' }}>
+              Recorded Assessment Context
+            </h2>
+            <ul className="context-bullets">
+              {result.contextSummaryBullets.map((b) => (
+                <li key={b}>{b}</li>
+              ))}
+            </ul>
+          </section>
+        </aside>
+      </div>
     </div>
   );
 }

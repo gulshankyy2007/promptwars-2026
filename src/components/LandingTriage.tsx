@@ -1,12 +1,109 @@
-import { AlertCircle, ArrowRight, Search, ShieldAlert } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import {
+  AlertCircle,
+  ArrowRight,
+  FileWarning,
+  KeyRound,
+  Link2Off,
+  PhoneCall,
+  Search,
+  ShieldAlert,
+  ShieldCheck,
+  SignalZero,
+  Smartphone,
+  UserX,
+  VideoOff,
+  Wallet,
+} from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { matchScenariosFromText } from '../engine/matcher';
 import { inspectSensitiveData } from '../engine/privacy';
 import { SCENARIOS, getScenarioById } from '../engine/scenarios';
-import type { ScenarioId } from '../engine/types';
+import type { ScenarioDefinition, ScenarioId } from '../engine/types';
 
 interface LandingTriageProps {
   onSelectScenario: (scenarioId: ScenarioId) => void;
+}
+
+const SCENARIO_ICONS: Record<ScenarioId, ReactNode> = {
+  financial_fraud: <Wallet size={20} aria-hidden="true" />,
+  malicious_apk: <FileWarning size={20} aria-hidden="true" />,
+  remote_access_extortion: <VideoOff size={20} aria-hidden="true" />,
+  credentials_disclosed: <KeyRound size={20} aria-hidden="true" />,
+  suspicious_link: <Link2Off size={20} aria-hidden="true" />,
+  account_compromise: <UserX size={20} aria-hidden="true" />,
+  sim_swap: <SignalZero size={20} aria-hidden="true" />,
+  device_lost_or_scam_contact: <Smartphone size={20} aria-hidden="true" />,
+};
+
+const QUICK_EXAMPLES = [
+  'Installed e-Challan.apk from WhatsApp',
+  'Scanned QR code and money debited via UPI',
+  'Video call threatening Digital Arrest',
+  'Phone suddenly shows No Service (SIM swap)',
+];
+
+const GROUP_URGENT_IDS: ScenarioId[] = [
+  'financial_fraud',
+  'malicious_apk',
+  'remote_access_extortion',
+  'credentials_disclosed',
+];
+
+const GROUP_ACCOUNT_IDS: ScenarioId[] = [
+  'suspicious_link',
+  'account_compromise',
+  'sim_swap',
+  'device_lost_or_scam_contact',
+];
+
+function ScenarioCard({
+  scenario,
+  onSelect,
+}: {
+  scenario: ScenarioDefinition;
+  onSelect: (id: ScenarioId) => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="scenario-card"
+      onClick={() => onSelect(scenario.id)}
+    >
+      <div>
+        <div className="scenario-card-top">
+          <span className={`scenario-icon-box scenario-icon-${scenario.defaultUrgencyHint}`}>
+            {SCENARIO_ICONS[scenario.id]}
+          </span>
+          <div>
+            <h3>{scenario.title}</h3>
+            <p>{scenario.description}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="scenario-tags">
+        {scenario.examples.slice(0, 2).map((ex) => (
+          <span key={ex} className="scenario-tag">
+            {ex}
+          </span>
+        ))}
+      </div>
+
+      <div className="scenario-footer">
+        <span className="urgency-dot-label">
+          <span
+            className={`urgency-dot urgency-dot-${scenario.defaultUrgencyHint}`}
+            aria-hidden="true"
+          />
+          Typical priority: {scenario.defaultUrgencyHint}
+        </span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+          Start assessment
+          <ArrowRight size={15} aria-hidden="true" />
+        </span>
+      </div>
+    </button>
+  );
 }
 
 export function LandingTriage({ onSelectScenario }: LandingTriageProps) {
@@ -15,53 +112,134 @@ export function LandingTriage({ onSelectScenario }: LandingTriageProps) {
   const privacyCheck = useMemo(() => inspectSensitiveData(quickText), [quickText]);
   const matches = useMemo(() => matchScenariosFromText(quickText), [quickText]);
 
-  return (
-    <div>
-      <section className="card hero-card">
-        <h1>What happened? Get clear, prioritized steps in under 60 seconds.</h1>
-        <p className="hero-lead">
-          Clicking a link, installing a suspicious <code>.apk</code>, and losing money through UPI
-          each require a completely different response order. Pick your situation below to get a
-          tailored Indian cyber incident response plan—without sharing passwords, OTPs, or personal
-          documents.
-        </p>
+  const urgentScenarios = GROUP_URGENT_IDS.map((id) => getScenarioById(id));
+  const accountScenarios = GROUP_ACCOUNT_IDS.map((id) => getScenarioById(id));
 
-        <div className="fast-alert-strip">
-          <div className="fast-alert-copy">
-            <AlertCircle size={20} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
-            <div>
-              <strong>Money was just deducted?</strong> The first 1–2 hours (&ldquo;Golden
-              Hour&rdquo;) are critical for <strong>1930</strong> to place a hold on funds. Start the
-              guided financial fraud plan right away.
+  // Fallback check ensuring all SCENARIOS remain covered if catalog expands
+  const groupedCount = urgentScenarios.length + accountScenarios.length;
+  const fallbackExtras =
+    groupedCount === SCENARIOS.length
+      ? []
+      : SCENARIOS.filter(
+          (s) => !GROUP_URGENT_IDS.includes(s.id) && !GROUP_ACCOUNT_IDS.includes(s.id)
+        );
+
+  return (
+    <div className="landing-stack">
+      {/* Structured Editorial Hero */}
+      <section className="hero-shell">
+        <div className="hero-grid">
+          <div>
+            <div className="eyebrow-row">
+              <span className="eyebrow-pill">
+                <ShieldCheck size={14} aria-hidden="true" />
+                For Indian Digital Citizens • Browser-Only Triage
+              </span>
+            </div>
+
+            <h1 className="hero-title">
+              Clicked a suspicious link, installed an app, or lost money? Know your exact next steps.
+            </h1>
+
+            <p className="hero-lead">
+              Different incidents need completely different action sequences. Clicking a phishing
+              link requires calm cleanup, whereas a sideloaded <code>.apk</code> or UPI debit
+              requires device isolation or bank reporting first. Get a structured response plan
+              without sharing passwords, OTPs, or ID documents.
+            </p>
+
+            <div className="how-strip" aria-label="How AfterClick works">
+              <div className="how-step">
+                <div className="how-num">Step 01</div>
+                <div className="how-label">Pick or describe what happened</div>
+              </div>
+              <div className="how-step">
+                <div className="how-num">Step 02</div>
+                <div className="how-label">Answer 2–6 context questions</div>
+              </div>
+              <div className="how-step">
+                <div className="how-num">Step 03</div>
+                <div className="how-label">Follow ranked steps &amp; portals</div>
+              </div>
             </div>
           </div>
-          <button
-            type="button"
-            className="btn btn-danger"
-            onClick={() => onSelectScenario('financial_fraud')}
-          >
-            Money Deducted — Start Now
-            <ArrowRight size={16} aria-hidden="true" />
-          </button>
+
+          <aside className="hero-aside" aria-label="Immediate financial fraud and trust references">
+            <div className="urgent-callout-card">
+              <h2>
+                <AlertCircle size={18} aria-hidden="true" />
+                Money already deducted?
+              </h2>
+              <p>
+                Prompt reporting to <strong>1930</strong> helps banks and I4C CFCFRMS attempt a hold
+                on funds before they move further—though freezing or recovery cannot be guaranteed.
+                Keep your 12-digit UTR ready.
+              </p>
+              <div className="urgent-callout-actions">
+                <button
+                  type="button"
+                  className="btn btn-danger btn-sm"
+                  onClick={() => onSelectScenario('financial_fraud')}
+                >
+                  Money Deducted — Start Now
+                  <ArrowRight size={14} aria-hidden="true" />
+                </button>
+                <a className="btn btn-secondary btn-sm" href="tel:1930">
+                  <PhoneCall size={14} aria-hidden="true" />
+                  Dial 1930
+                </a>
+              </div>
+            </div>
+
+            <div className="trust-sources-card">
+              <div className="trust-sources-title">Guidance mapped to published Indian sources</div>
+              <div className="trust-chips">
+                <span className="trust-chip">I4C / 1930</span>
+                <span className="trust-chip">cybercrime.gov.in</span>
+                <span className="trust-chip">RBI Liability Rules</span>
+                <span className="trust-chip">NPCI UPI</span>
+                <span className="trust-chip">CERT-In</span>
+                <span className="trust-chip">Sanchar Saathi</span>
+              </div>
+              <p className="trust-footnote">
+                Independent guidance tool—not an official portal; does not file reports on your
+                behalf.
+              </p>
+            </div>
+          </aside>
         </div>
       </section>
 
-      <section className="card triage-helper-card">
-        <h2 className="section-title">
-          <Search size={18} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
-          Not sure which option fits? Describe what happened (Optional)
+      {/* Local Keyword Triage Helper */}
+      <section className="card" aria-labelledby="quick-triage-heading">
+        <h2 id="quick-triage-heading" className="section-heading">
+          <Search size={17} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
+          Not sure which category fits? Describe what happened (Optional)
         </h2>
-        <p className="section-subtitle">
-          Uses a local keyword matcher inside your browser (no AI server call).{' '}
+        <p className="section-sub">
+          Runs a deterministic keyword matcher locally inside your browser (no AI server call).{' '}
           <strong>Never type OTPs, UPI PINs, passwords, card numbers, or Aadhaar numbers.</strong>
         </p>
+
+        <div className="example-chips" aria-label="Sample incident descriptions">
+          {QUICK_EXAMPLES.map((sample) => (
+            <button
+              key={sample}
+              type="button"
+              className="example-chip"
+              onClick={() => setQuickText(sample)}
+            >
+              {sample}
+            </button>
+          ))}
+        </div>
 
         <textarea
           className="text-input"
           rows={2}
           value={quickText}
           onChange={(e) => setQuickText(e.target.value)}
-          placeholder="Example: Installed e-Challan apk from WhatsApp 30 minutes ago, or clicked fake KYC link..."
+          placeholder="Describe briefly in your own words (e.g., Installed e-Challan apk from WhatsApp 30 minutes ago)..."
           aria-label="Describe what happened without entering passwords or OTPs"
         />
 
@@ -74,8 +252,7 @@ export function LandingTriage({ onSelectScenario }: LandingTriageProps) {
               </span>
               <button
                 type="button"
-                className="btn btn-secondary"
-                style={{ minHeight: 32, padding: '4px 10px', fontSize: '0.8rem' }}
+                className="btn btn-secondary btn-sm"
                 onClick={() => setQuickText(privacyCheck.redactedText)}
               >
                 Redact Sensitive Text
@@ -100,11 +277,11 @@ export function LandingTriage({ onSelectScenario }: LandingTriageProps) {
                   </div>
                   <button
                     type="button"
-                    className="btn btn-primary"
+                    className="btn btn-primary btn-sm"
                     onClick={() => onSelectScenario(sc.id)}
                   >
                     Assess This
-                    <ArrowRight size={15} aria-hidden="true" />
+                    <ArrowRight size={14} aria-hidden="true" />
                   </button>
                 </div>
               );
@@ -113,38 +290,45 @@ export function LandingTriage({ onSelectScenario }: LandingTriageProps) {
         )}
       </section>
 
-      <section aria-labelledby="scenario-heading">
-        <h2 id="scenario-heading" className="section-title" style={{ marginBottom: 12 }}>
-          Or choose the incident that best matches your situation
-        </h2>
-        <div className="scenario-grid">
-          {SCENARIOS.map((scenario) => (
-            <button
-              key={scenario.id}
-              type="button"
-              className="scenario-card"
-              onClick={() => onSelectScenario(scenario.id)}
-            >
-              <div>
-                <div style={{ marginBottom: 8 }}>
-                  <span className={`badge badge-${scenario.defaultUrgencyHint}`}>
-                    Typical urgency: {scenario.defaultUrgencyHint}
-                  </span>
-                </div>
-                <h3>{scenario.title}</h3>
-                <p>{scenario.description}</p>
-                <ul className="scenario-examples">
-                  {scenario.examples.map((ex) => (
-                    <li key={ex}>{ex}</li>
-                  ))}
-                </ul>
-              </div>
-              <div className="scenario-footer">
-                <span>Answer quick follow-up questions</span>
-                <ArrowRight size={16} aria-hidden="true" />
-              </div>
-            </button>
-          ))}
+      {/* Balanced Grouped Scenario Grids */}
+      <section aria-label="Incident categories">
+        <div className="scenario-group">
+          <div className="scenario-group-header">
+            <h2>Financial Debits, Suspicious Apps &amp; Credential Exposure</h2>
+            <span>Highest time sensitivity — select if money, apps, or OTPs are involved</span>
+          </div>
+          <div className="scenario-grid">
+            {urgentScenarios.map((scenario) => (
+              <ScenarioCard
+                key={scenario.id}
+                scenario={scenario}
+                onSelect={onSelectScenario}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="scenario-group">
+          <div className="scenario-group-header">
+            <h2>Links, Account Takeover, SIM &amp; Scam Communications</h2>
+            <span>Select for clicked links, hacked accounts, signal loss, or stolen devices</span>
+          </div>
+          <div className="scenario-grid">
+            {accountScenarios.map((scenario) => (
+              <ScenarioCard
+                key={scenario.id}
+                scenario={scenario}
+                onSelect={onSelectScenario}
+              />
+            ))}
+            {fallbackExtras.map((scenario) => (
+              <ScenarioCard
+                key={scenario.id}
+                scenario={scenario}
+                onSelect={onSelectScenario}
+              />
+            ))}
+          </div>
         </div>
       </section>
     </div>

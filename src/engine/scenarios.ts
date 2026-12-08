@@ -164,11 +164,12 @@ export const FOLLOW_UP_QUESTIONS: FollowUpQuestion[] = [
   {
     id: 'timeElapsed',
     prompt: 'How long ago did this happen?',
-    whyWeAsk: 'The first 1–2 hours ("Golden Hour") are critical for 1930 fund-freezing, and reporting within 3 working days protects RBI zero-liability rights.',
+    whyWeAsk:
+      'Earlier reporting helps 1930 and banks attempt a hold on transferred funds before they move further, and reporting within 3 working days affects RBI customer-liability rules.',
     isVisible: (s, a) =>
       !(s === 'device_lost_or_scam_contact' && a.lostOrScamMode === 'scam_call_or_sms_only'),
     options: [
-      { value: 'under_2h', label: 'Within the last 2 hours (Golden Hour)' },
+      { value: 'under_2h', label: 'Under 2 hours ago (report right away)' },
       { value: '2_to_24h', label: 'Between 2 and 24 hours ago' },
       { value: '1_to_3_days', label: '1 to 3 working days ago' },
       { value: 'over_3_days', label: 'More than 3 working days ago' },
