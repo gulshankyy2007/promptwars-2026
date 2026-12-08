@@ -1,0 +1,55 @@
+name: AfterClick CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit and UI tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build
+
+      - name: Build production container
+        run: docker build --pull -t afterclick:ci .
+
+      - name: Run production container smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name afterclick-smoke -p 8080:8080 afterclick:ci
+          trap 'docker rm -f afterclick-smoke >/dev/null 2>&1 || true' EXIT
+          for attempt in {1..20}; do
+            if curl --fail --silent http://127.0.0.1:8080/ -o /tmp/afterclick.html; then
+              break
+            fi
+            sleep 1
+          done
+          grep -q '<title>AfterClick' /tmp/afterclick.html
+          curl --fail --silent --head http://127.0.0.1:8080/ | grep -qi '^Content-Security-Policy:.*connect-src .none.'

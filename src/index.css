@@ -1093,7 +1093,7 @@ code {
   font-size: 0.88rem;
 }
 
-.time-notice-golden_hour {
+.time-notice-time_sensitive_reporting {
   background: var(--critical-bg);
   border: 1px solid var(--critical-border);
   color: var(--critical-dark);
@@ -1105,10 +1105,17 @@ code {
   color: var(--high-dark);
 }
 
-.time-notice-post_3_day_window {
+.time-notice-rbi_4_to_7_day_window,
+.time-notice-post_7_day_window {
   background: var(--moderate-bg);
   border: 1px solid var(--moderate-border);
   color: #713f12;
+}
+
+.time-notice-bank_alert_timing_unknown {
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--primary);
 }
 
 .time-notice-no_loss {

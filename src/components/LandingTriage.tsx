@@ -155,7 +155,7 @@ export function LandingTriage({ onSelectScenario }: LandingTriageProps) {
               </div>
               <div className="how-step">
                 <div className="how-num">Step 02</div>
-                <div className="how-label">Answer 2–6 context questions</div>
+                <div className="how-label">Answer quick context questions</div>
               </div>
               <div className="how-step">
                 <div className="how-num">Step 03</div>

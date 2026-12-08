@@ -24,7 +24,7 @@ interface AssessmentViewProps {
 const TIER_META: Record<PriorityTier, { title: string }> = {
   IMMEDIATE: { title: 'Priority 1: Immediate Containment (Do First — 0 to 15 Minutes)' },
   URGENT: { title: 'Priority 2: Urgent Follow-Through (Today / Within 24 Hours)' },
-  FOLLOW_UP: { title: 'Priority 3: Formal Bank & Regulatory Steps (Within 3 Working Days)' },
+  FOLLOW_UP: { title: 'Priority 3: Formal Bank & Regulatory Follow-Up' },
   HARDENING: { title: 'Priority 4: Recovery & Long-Term Hardening' },
 };
 

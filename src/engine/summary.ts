@@ -4,7 +4,7 @@ import type { AssessmentResult, PriorityTier } from './types';
 const TIER_LABEL: Record<PriorityTier, string> = {
   IMMEDIATE: 'IMMEDIATE (Do First — 0 to 15 Minutes)',
   URGENT: 'URGENT (Today / Within 24 Hours)',
-  FOLLOW_UP: 'FOLLOW-UP (Within 3 Working Days)',
+  FOLLOW_UP: 'FOLLOW-UP (Formal Bank & Regulatory)',
   HARDENING: 'RECOVERY & HARDENING',
 };
 

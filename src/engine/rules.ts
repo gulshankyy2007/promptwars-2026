@@ -14,6 +14,9 @@ export interface DerivedContextFlags {
   isUpiPayment: boolean;
   isGoldenHour: boolean;
   isWithinThreeDays: boolean;
+  isWithinFourToSevenDays: boolean;
+  isOverSevenDays: boolean;
+  isBankAlertTimingUnknown: boolean;
 }
 
 export function deriveContextFlags(ctx: IncidentContext): DerivedContextFlags {
@@ -45,11 +48,11 @@ export function deriveContextFlags(ctx: IncidentContext): DerivedContextFlags {
     answers.paymentMethod === 'upi_qr_or_collect' ||
     answers.paymentMethod === 'upi_unauthorized';
   const isGoldenHour = answers.timeElapsed === 'under_2h';
-  const isWithinThreeDays =
-    answers.timeElapsed === 'under_2h' ||
-    answers.timeElapsed === '2_to_24h' ||
-    answers.timeElapsed === '1_to_3_days' ||
-    answers.timeElapsed === 'unsure';
+  const isWithinThreeDays = answers.bankAlertElapsed === 'within_3_working_days';
+  const isWithinFourToSevenDays = answers.bankAlertElapsed === 'within_4_to_7_working_days';
+  const isOverSevenDays = answers.bankAlertElapsed === 'over_7_working_days';
+  const isBankAlertTimingUnknown =
+    answers.bankAlertElapsed === 'not_received' || answers.bankAlertElapsed === 'unsure';
 
   return {
     isLostPhone,
@@ -65,6 +68,9 @@ export function deriveContextFlags(ctx: IncidentContext): DerivedContextFlags {
     isUpiPayment,
     isGoldenHour,
     isWithinThreeDays,
+    isWithinFourToSevenDays,
+    isOverSevenDays,
+    isBankAlertTimingUnknown,
   };
 }
 
@@ -103,7 +109,7 @@ export function buildDoNotDoList(ctx: IncidentContext, flags: DerivedContextFlag
 
   if (flags.isSimSwap) {
     warnings.push(
-      'Do NOT wait for mobile signal to return on its own—sudden "No Service" during suspicious bank alerts often means an attacker is receiving your SMS OTPs on a duplicate SIM.'
+      'Sudden "No Service" alone does not prove a SIM swap. Contact your telecom operator promptly from another phone to verify whether a duplicate SIM/eSIM was issued, especially if you also see unexpected bank or account alerts.'
     );
   }
 
@@ -212,7 +218,7 @@ export function evaluateActionRules(
     });
   }
 
-  // 6. 1930 Financial Fraud Helpline
+  // 6. 1930 Golden Hour / Financial Fraud Helpline
   if (flags.hasFinancialLoss) {
     const tier =
       flags.isGoldenHour || answers.timeElapsed === '2_to_24h' || answers.timeElapsed === 'unsure'
@@ -220,9 +226,7 @@ export function evaluateActionRules(
         : 'URGENT';
     actions.push({
       id: 'R_1930_FINANCIAL_FREEZE',
-      title: flags.isGoldenHour
-        ? 'Call 1930 Right Now to Report the Debit (CFCFRMS)'
-        : 'Call 1930 Immediately to Log Financial Fraud (CFCFRMS)',
+      title: 'Call 1930 Immediately to Report Financial Cyber Fraud (CFCFRMS)',
       tier,
       steps: [
         'Dial 1930 (24x7 toll-free National Cyber Crime Helpline) immediately—from a clean phone if your primary device has a suspicious APK or remote app.',
@@ -230,7 +234,7 @@ export function evaluateActionRules(
         'Write down the Acknowledgement / Complaint Number given by the operator.',
       ],
       whyItMatters:
-        'The 1930 helpline logs your fraud directly into I4C CFCFRMS to alert receiving banks and attempt a lien/hold before funds are withdrawn further (freezing or recovery depends on bank trail and cannot be guaranteed).',
+        'Prompt reporting through 1930 allows the financial cyber-fraud response system and participating institutions to act quickly. A hold or recovery is not guaranteed, so report even if the incident did not happen within the last two hours.',
       officialRef: 'I4C / Ministry of Home Affairs (1930 CFCFRMS)',
       triggeredBy: [
         'Money deducted / transferred',
@@ -473,30 +477,44 @@ export function evaluateActionRules(
 
   // 15. RBI 3-Working-Day Written Bank Dispute + Liability Explanation
   if (flags.hasFinancialLoss) {
-    const sharedCredsNote =
+    const customerActionIndicator =
       answers.credentialsShared === 'banking_otp_pin' ||
       answers.paymentMethod === 'upi_qr_or_collect' ||
       answers.paymentMethod === 'bank_transfer_coerced';
 
+    const liabilityGuidance = customerActionIndicator
+      ? 'If you entered an OTP/UPI PIN or personally approved a transfer after being deceived, do not assume the third-party-breach zero-liability rule applies. RBI distinguishes customer negligence (including sharing payment credentials) from third-party breaches; the bank must assess the actual transaction and evidence. Ask for its written classification. Where customer negligence applies, the 2017 RBI circular says the customer bears pre-reporting loss, while losses occurring after reporting are borne by the bank.'
+      : 'For a qualifying third-party breach where neither the bank nor the customer is at fault, RBI provides zero liability when the customer notifies the bank within 3 working days of receiving the bank\'s communication about the unauthorised transaction. This is not automatic for every case. Where zero or limited liability applies, the circular provides for a shadow reversal within 10 working days.';
+
+    const bankAlertWindowTitle = flags.isWithinThreeDays
+      ? 'Notify Your Bank Now — RBI 3-Working-Day Condition May Apply'
+      : flags.isWithinFourToSevenDays
+        ? 'Notify Your Bank Now — Ask About RBI Limited-Liability Rules'
+        : flags.isOverSevenDays
+          ? 'Notify Your Bank Now — Ask About the Applicable Liability Policy'
+          : 'Notify Your Bank Now — Confirm the Bank-Alert Date';
+
     actions.push({
       id: 'R_RBI_BANK_DISPUTE',
-      title: flags.isWithinThreeDays
-        ? 'Notify Your Bank in Writing Within 3 Working Days (RBI Protection)'
-        : 'File Formal Written Bank Dispute & Prepare RBI Ombudsman Escalation',
+      title: bankAlertWindowTitle,
       tier: 'FOLLOW_UP',
       steps: [
-        'Submit a written dispute to your home bank branch (or official grievance email) attaching your cybercrime.gov.in / 1930 Acknowledgement Number and transaction alert screenshots.',
-        sharedCredsNote
-          ? 'Important honesty check: When an OTP, PIN, or QR confirmation was entered or shared by the user, RBI guidelines normally place pre-reporting loss on the customer—however, reporting immediately stops liability for ANY further unauthorized transactions after reporting and supports 1930 attempts to hold funds still in transit.'
-          : 'For unauthorized third-party breaches where you did not share credentials, reporting within 3 working days establishes Zero Liability under RBI guidelines (banks must issue a shadow reversal within 10 working days and resolve within 90 days; the burden of proving customer negligence lies on the bank).',
-        'If your bank fails to resolve within 30 days or unfairly rejects your claim, file a free appeal with the RBI Integrated Ombudsman at https://cms.rbi.org.in.',
+        'Submit a written dispute to your bank through its official app, grievance channel or branch. Preserve the complaint reference and the date/time the bank receives your report.',
+        liabilityGuidance,
+        'Under the Reserve Bank - Integrated Ombudsman Scheme, 2026, you may approach RBI if the bank rejects the complaint and you are dissatisfied, or if it gives no response within 30 days of receiving your complaint. Check the Scheme\'s eligibility conditions at https://cms.rbi.org.in.',
       ],
       whyItMatters:
-        'A timestamped written bank complaint establishes your exact reporting window under RBI Customer Protection guidelines and unlocks RBI Ombudsman escalation.',
-      officialRef: 'RBI Circular DBR.No.Leg.BC.78/09.07.005/2017-18 & cms.rbi.org.in',
+        'The RBI three-working-day condition for certain third-party breaches is counted from the customer\'s receipt of the bank\'s communication about the unauthorised transaction—not simply from the incident date. Notify the bank promptly and retain both timestamps.',
+      officialRef: 'RBI Circular DBR.No.Leg.BC.78/09.07.005/2017-18 & Reserve Bank - Integrated Ombudsman Scheme, 2026',
       triggeredBy: [
-        'Financial transaction occurred',
-        flags.isWithinThreeDays ? 'Within 3-working-day RBI window' : 'Beyond 3 working days',
+        'Financial transaction reported',
+        flags.isWithinThreeDays
+          ? 'Bank communication received within 3 working days'
+          : flags.isWithinFourToSevenDays
+            ? 'Bank communication received 4 to 7 working days ago'
+            : flags.isOverSevenDays
+              ? 'Bank communication received more than 7 working days ago'
+              : 'Bank communication timing not received or unknown',
       ],
     });
   }
@@ -509,7 +527,7 @@ export function evaluateActionRules(
       tier: 'URGENT',
       steps: [
         'Register a lost-device report / e-FIR with your local or state police portal and save the complaint PDF/number.',
-        'Find your 15-digit IMEI number (printed on the phone box or invoice, or visible in Google Find My Device).',
+        'Find the 15-digit IMEI on the phone box, purchase invoice, or device documentation if available. If you cannot find it, ask your telecom operator or police for help rather than guessing.',
         'Visit https://www.ceir.gov.in (or Sanchar Saathi -> Block Stolen/Lost Mobile) to lock the IMEI across all Indian telecom networks.',
       ],
       whyItMatters:
