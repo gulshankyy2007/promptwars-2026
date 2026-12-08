@@ -25,6 +25,13 @@ export type TimeElapsedOption =
   | 'over_3_days'
   | 'unsure';
 
+export type BankAlertElapsedOption =
+  | 'within_3_working_days'
+  | 'within_4_to_7_working_days'
+  | 'over_7_working_days'
+  | 'not_received'
+  | 'unsure';
+
 export type YesNoUnsure = 'yes' | 'no' | 'unsure';
 
 export type CredentialsSharedOption =
@@ -55,6 +62,7 @@ export type LostOrScamMode = 'phone_lost_or_stolen' | 'scam_call_or_sms_only';
 
 export interface IncidentAnswers {
   timeElapsed: TimeElapsedOption;
+  bankAlertElapsed: BankAlertElapsedOption;
   moneyDeducted: YesNoUnsure;
   credentialsShared: CredentialsSharedOption;
   deviceCompromise: DeviceCompromiseOption;
@@ -139,7 +147,13 @@ export interface AssessmentResult {
   severity: SeverityLevel;
   headline: string;
   timeWindowNotice?: {
-    type: 'golden_hour' | 'rbi_3_day_window' | 'post_3_day_window' | 'no_loss';
+    type:
+      | 'time_sensitive_reporting'
+      | 'rbi_3_day_window'
+      | 'rbi_4_to_7_day_window'
+      | 'post_7_day_window'
+      | 'bank_alert_timing_unknown'
+      | 'no_loss';
     title: string;
     detail: string;
   };

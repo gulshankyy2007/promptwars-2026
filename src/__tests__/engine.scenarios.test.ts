@@ -44,7 +44,7 @@ describe('AfterClick deterministic decision engine — realistic Indian scenario
 
     expect(result.severity).toBe('CRITICAL');
     expect(result.confirmationStatus).toBe('CONFIRMED_FINANCIAL_INCIDENT');
-    expect(result.timeWindowNotice?.type).toBe('golden_hour');
+    expect(result.timeWindowNotice?.type).toBe('time_sensitive_reporting');
     expect(result.actions[0].id).toBe('R_1930_FINANCIAL_FREEZE');
     expect(result.actions[0].tier).toBe('IMMEDIATE');
     expect(result.actions.some((a) => a.id === 'R_NPCI_UPI_DISPUTE')).toBe(true);
@@ -57,13 +57,14 @@ describe('AfterClick deterministic decision engine — realistic Indian scenario
     const answers = {
       ...buildInitialAnswers('financial_fraud'),
       timeElapsed: 'over_3_days' as const,
+      bankAlertElapsed: 'over_7_working_days' as const,
       moneyDeducted: 'yes' as const,
       paymentMethod: 'card' as const,
     };
     const result = assessIncident({ scenarioId: 'financial_fraud', answers });
 
     expect(result.severity).toBe('HIGH');
-    expect(result.timeWindowNotice?.type).toBe('post_3_day_window');
+    expect(result.timeWindowNotice?.type).toBe('post_7_day_window');
     expect(result.officialChannels.some((c) => c.id === 'rbi_ombudsman')).toBe(true);
   });
 
@@ -124,8 +125,8 @@ describe('AfterClick deterministic decision engine — realistic Indian scenario
     };
     const result = assessIncident({ scenarioId: 'sim_swap', answers });
 
-    expect(result.severity).toBe('CRITICAL');
-    expect(result.confirmationStatus).toBe('CONFIRMED_COMPROMISE');
+    expect(result.severity).toBe('HIGH');
+    expect(result.confirmationStatus).toBe('SUSPECTED_HIGH_RISK_EXPOSURE');
     expect(result.actions[0].id).toBe('R_SIM_SWAP_TELECOM');
     expect(result.officialChannels[0].id).toBe('telecom_store');
     expect(result.actions.some((a) => a.id === 'R_TAFCOP_AUDIT')).toBe(true);
@@ -154,6 +155,44 @@ describe('AfterClick deterministic decision engine — realistic Indian scenario
     expect(lostResult.severity).toBe('HIGH');
     expect(lostResult.officialChannels[0].id).toBe('telecom_store');
     expect(lostResult.officialChannels.some((c) => c.id === 'sanchar_ceir')).toBe(true);
+  });
+
+
+  it('A lost phone is treated as a serious risk, not proof that an account was compromised', () => {
+    const answers = {
+      ...buildInitialAnswers('device_lost_or_scam_contact'),
+      lostOrScamMode: 'phone_lost_or_stolen' as const,
+      moneyDeducted: 'no' as const,
+    };
+    const result = assessIncident({ scenarioId: 'device_lost_or_scam_contact', answers });
+    expect(result.severity).toBe('HIGH');
+    expect(result.confirmationStatus).toBe('SUSPECTED_HIGH_RISK_EXPOSURE');
+    expect(result.officialChannels[0].id).toBe('telecom_store');
+  });
+
+  it('An incident older than three days can still be inside the RBI bank-notification window', () => {
+    const answers = {
+      ...buildInitialAnswers('financial_fraud'),
+      timeElapsed: 'over_3_days' as const,
+      bankAlertElapsed: 'within_3_working_days' as const,
+      moneyDeducted: 'yes' as const,
+    };
+    const result = assessIncident({ scenarioId: 'financial_fraud', answers });
+    expect(result.timeWindowNotice?.type).toBe('rbi_3_day_window');
+    expect(result.actions.find((a) => a.id === 'R_RBI_BANK_DISPUTE')?.title)
+      .toContain('3-Working-Day Condition May Apply');
+  });
+
+  it('Does not infer that the RBI three-day bank-notification period has expired when timing is unknown', () => {
+    const answers = {
+      ...buildInitialAnswers('financial_fraud'),
+      timeElapsed: 'over_3_days' as const,
+      bankAlertElapsed: 'unsure' as const,
+      moneyDeducted: 'yes' as const,
+    };
+    const result = assessIncident({ scenarioId: 'financial_fraud', answers });
+    expect(result.timeWindowNotice?.type).toBe('bank_alert_timing_unknown');
+    expect(result.timeWindowNotice?.detail).toContain('not simply from when the incident happened');
   });
 
   it('Incident Summary export redacts accidentally entered secrets and preserves context', () => {

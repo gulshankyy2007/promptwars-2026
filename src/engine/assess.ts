@@ -40,16 +40,23 @@ function classifyStatus(
   }
 
   if (
-    flags.hasActiveMalwareOrRemote ||
-    flags.isLostPhone ||
-    flags.isSimSwap ||
-    (ctx.scenarioId === 'account_compromise' && ctx.answers.accountLockedOut === 'yes')
+    ctx.scenarioId === 'account_compromise' &&
+    (ctx.answers.accountLockedOut === 'yes' || ctx.answers.attackerMessagingContacts === 'yes')
   ) {
     return {
       status: 'CONFIRMED_COMPROMISE',
-      label: 'Confirmed Compromise / Active Intrusion Risk',
+      label: 'Reported Account Takeover',
       explanation:
-        'Active device/SIM/account control risk is present even if money has not yet been deducted. Isolate and lock down access before resetting credentials.',
+        'You report loss of account access or messages sent by an unauthorized party. Use the official recovery process and warn affected contacts through another channel.',
+    };
+  }
+
+  if (flags.hasActiveMalwareOrRemote || flags.isLostPhone || flags.isSimSwap) {
+    return {
+      status: 'SUSPECTED_HIGH_RISK_EXPOSURE',
+      label: 'Suspected Device / SIM Compromise',
+      explanation:
+        'A suspicious app, remote-access session, lost phone, or unexpected loss of mobile service can expose accounts, but the information provided does not independently prove takeover. Contain the risk and verify with the relevant provider.',
     };
   }
 
@@ -81,7 +88,6 @@ function computeSeverity(
         ctx.answers.timeElapsed === 'unsure')) ||
     flags.hasActiveMalwareOrRemote ||
     flags.isDigitalArrest ||
-    flags.isSimSwap ||
     flags.hasBankingCredLeak
   ) {
     return 'CRITICAL';
@@ -92,7 +98,8 @@ function computeSeverity(
     flags.isLostPhone ||
     ctx.scenarioId === 'account_compromise' ||
     flags.hasAccountCredLeak ||
-    flags.isUncertainMoney
+    flags.isUncertainMoney ||
+    flags.isSimSwap
   ) {
     return 'HIGH';
   }
@@ -115,25 +122,41 @@ function buildTimeWindowNotice(
   if (flags.hasFinancialLoss) {
     if (flags.isGoldenHour) {
       return {
-        type: 'golden_hour',
-        title: 'Golden Hour Active (< 2 Hours) — Call 1930 Immediately',
+        type: 'time_sensitive_reporting',
+        title: 'Time-sensitive: Report the Financial Fraud Immediately',
         detail:
-          'You are within the critical first 1–2 hours when 1930 (CFCFRMS) has the highest likelihood of freezing funds in receiving mule accounts before withdrawal.',
+          'Call 1930 and notify your bank now. Prompt reporting gives the response system and participating institutions an opportunity to act quickly, but there is no guaranteed recovery window or cutoff. Report even if more than two hours have passed.',
       };
     }
     if (flags.isWithinThreeDays) {
       return {
         type: 'rbi_3_day_window',
-        title: 'Inside RBI 3-Working-Day Reporting Window',
+        title: 'Bank Alert Received Within 3 Working Days',
         detail:
-          'Report in writing to your bank within 3 working days of the transaction alert to preserve zero/limited liability protections under RBI guidelines (DBR.No.Leg.BC.78/09.07.005/2017-18).',
+          'For a qualifying third-party breach where neither the bank nor the customer is at fault, RBI provides zero liability when the customer notifies the bank within 3 working days of receiving the bank\'s communication about the unauthorised transaction. This is not automatic and may not apply where credentials were shared or a payment was authorised.',
+      };
+    }
+    if (flags.isWithinFourToSevenDays) {
+      return {
+        type: 'rbi_4_to_7_day_window',
+        title: 'Bank Alert Received 4–7 Working Days Ago',
+        detail:
+          'For certain third-party breaches, RBI provides limited-liability treatment for reports made 4–7 working days after the bank\'s communication. The cap and applicability depend on the account category and transaction facts. Notify the bank immediately and request a written assessment.',
+      };
+    }
+    if (flags.isOverSevenDays) {
+      return {
+        type: 'post_7_day_window',
+        title: 'More Than 7 Working Days Since the Bank Alert',
+        detail:
+          'For third-party breaches reported after 7 working days, RBI refers to the bank\'s Board-approved policy. Do not assume the claim is lost: report immediately, preserve evidence and request a written decision.',
       };
     }
     return {
-      type: 'post_3_day_window',
-      title: 'Over 3 Working Days Elapsed — File Formal Claim & Track Escalation',
+      type: 'bank_alert_timing_unknown',
+      title: 'Confirm When Your Bank First Notified You',
       detail:
-        'Even after 3 working days, log the incident on 1930 / cybercrime.gov.in and file a formal written bank dispute. If unresolved after 30 days, escalate to cms.rbi.org.in.',
+        'The RBI three-working-day period for certain third-party breaches is counted from when you receive the bank\'s communication about the unauthorised transaction, not simply from when the incident happened. Check the original bank alert and notify the bank immediately.',
     };
   }
 
@@ -164,7 +187,7 @@ function buildHeadline(
     return 'Isolate the device offline and remove the suspicious app BEFORE touching banking passwords.';
   }
   if (flags.hasFinancialLoss && flags.isGoldenHour) {
-    return 'Golden Hour emergency: Dial 1930 and freeze your bank/UPI channels immediately.';
+    return 'Report the financial cyber fraud to 1930 and your bank immediately; prompt reporting matters.';
   }
   if (flags.hasFinancialLoss) {
     return 'Report the fraudulent debit on 1930, freeze exposed bank channels, and notify your bank in writing.';
@@ -194,7 +217,10 @@ function buildContextSummaryBullets(ctx: IncidentContext): string[] {
       answers.lostOrScamMode === 'scam_call_or_sms_only'
     )
   ) {
-    bullets.push(`Elapsed time: ${answers.timeElapsed.replace(/_/g, ' ')}`);
+    bullets.push(`Incident elapsed time: ${answers.timeElapsed.replace(/_/g, ' ')}`);
+    if (answers.moneyDeducted === 'yes') {
+      bullets.push(`Bank alert timing: ${answers.bankAlertElapsed.replace(/_/g, ' ')}`);
+    }
     bullets.push(`Money deducted: ${answers.moneyDeducted}`);
     bullets.push(`Credentials shared: ${answers.credentialsShared.replace(/_/g, ' ')}`);
     bullets.push(`Device/app state: ${answers.deviceCompromise.replace(/_/g, ' ')}`);

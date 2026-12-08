@@ -7,6 +7,7 @@ import type {
 
 export const DEFAULT_ANSWERS: IncidentAnswers = {
   timeElapsed: 'under_2h',
+  bankAlertElapsed: 'unsure',
   moneyDeducted: 'no',
   credentialsShared: 'none',
   deviceCompromise: 'none',
@@ -107,7 +108,7 @@ export const SCENARIOS: ScenarioDefinition[] = [
     description:
       'Your mobile SIM suddenly lost network signal ("No Service") while you suspect someone activated a duplicate SIM or intercepted OTPs.',
     examples: ['Phone suddenly shows No Service', 'Received eSIM activation message I did not request', 'Email alerts show bank activity while SIM is dead'],
-    defaultUrgencyHint: 'CRITICAL',
+    defaultUrgencyHint: 'HIGH',
     defaultAnswers: {
       simSignalLost: 'yes',
     },
@@ -163,15 +164,15 @@ export const FOLLOW_UP_QUESTIONS: FollowUpQuestion[] = [
   },
   {
     id: 'timeElapsed',
-    prompt: 'How long ago did this happen?',
-    whyWeAsk: 'The first 1–2 hours ("Golden Hour") are critical for 1930 fund-freezing, and reporting within 3 working days protects RBI zero-liability rights.',
+    prompt: 'How long ago did the incident or suspicious activity happen?',
+    whyWeAsk: 'This helps prioritize prompt containment and reporting. Report suspected financial fraud immediately; do not wait for a particular time window.',
     isVisible: (s, a) =>
       !(s === 'device_lost_or_scam_contact' && a.lostOrScamMode === 'scam_call_or_sms_only'),
     options: [
-      { value: 'under_2h', label: 'Within the last 2 hours (Golden Hour)' },
+      { value: 'under_2h', label: 'Within the last 2 hours' },
       { value: '2_to_24h', label: 'Between 2 and 24 hours ago' },
-      { value: '1_to_3_days', label: '1 to 3 working days ago' },
-      { value: 'over_3_days', label: 'More than 3 working days ago' },
+      { value: '1_to_3_days', label: '1 to 3 days ago' },
+      { value: 'over_3_days', label: 'More than 3 days ago' },
       { value: 'unsure', label: 'Not sure when it started' },
     ],
   },
@@ -218,6 +219,20 @@ export const FOLLOW_UP_QUESTIONS: FollowUpQuestion[] = [
         value: 'na',
         label: 'Other / not sure yet',
       },
+    ],
+  },
+  {
+    id: 'bankAlertElapsed',
+    prompt: 'When did your bank first notify you about this unauthorised transaction?',
+    whyWeAsk:
+      'For certain third-party breaches, the RBI three-working-day period is counted from when you receive the bank\'s communication about the unauthorised transaction, not simply from when the incident happened.',
+    isVisible: (_s, a) => a.moneyDeducted === 'yes',
+    options: [
+      { value: 'within_3_working_days', label: 'Within the last 3 working days' },
+      { value: 'within_4_to_7_working_days', label: '4 to 7 working days ago' },
+      { value: 'over_7_working_days', label: 'More than 7 working days ago' },
+      { value: 'not_received', label: 'I have not received a bank alert / notification' },
+      { value: 'unsure', label: 'I am not sure' },
     ],
   },
   {
@@ -348,7 +363,8 @@ export const FOLLOW_UP_QUESTIONS: FollowUpQuestion[] = [
   {
     id: 'simSignalLost',
     prompt: 'Did your phone suddenly show "No Service" or lose mobile network unexpectedly?',
-    whyWeAsk: 'Sudden loss of signal alongside bank/account activity is the classic indicator of SIM Swap fraud.',
+    whyWeAsk:
+      'A sudden loss of signal alone does not prove a SIM swap. It is a reason to verify with your telecom operator, especially if paired with unexpected SIM or bank-account alerts.',
     isVisible: (s) => s !== 'sim_swap' && s !== 'device_lost_or_scam_contact',
     options: [
       { value: 'yes', label: 'Yes — my SIM suddenly lost signal unexpectedly' },

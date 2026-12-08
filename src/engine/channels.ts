@@ -148,7 +148,7 @@ export function selectOfficialChannels(ctx: IncidentContext): OfficialChannel[] 
     add(
       'bank_fraud_desk',
       95,
-      'Freeze compromised payment channels and file written notice within 3 working days for RBI liability protection.'
+      'Notify your bank immediately in writing; any RBI reporting window depends on when the bank first communicated the unauthorised transaction and on the facts of the case.'
     );
     add(
       'cybercrime_portal',
