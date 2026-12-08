@@ -3,11 +3,37 @@ import { describe, expect, it, vi } from 'vitest';
 import App from '../App';
 
 describe('AfterClick Interactive UI Flow', () => {
-  it('walks through quick-triage privacy alert, conditional questions, and tailored response plan', () => {
+  it('toggles the 1930 emergency drawer and handles clean link click -> LOW urgency flow', () => {
     window.scrollTo = vi.fn();
     render(<App />);
 
-    // Landing renders calm title and 1930 quick drawer toggle
+    // Open and close emergency 1930 banner
+    fireEvent.click(screen.getByRole('button', { name: /Emergency: 1930/i }));
+    expect(
+      screen.getByText(/Lost Money via UPI, Card, or Net Banking\? Call 1930 Immediately/i)
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Hide 1930 Info/i }));
+    expect(
+      screen.queryByText(/Lost Money via UPI, Card, or Net Banking\? Call 1930 Immediately/i)
+    ).toBeNull();
+
+    // Pick "Clicked a Suspicious Link" card directly
+    fireEvent.click(screen.getByRole('button', { name: /Clicked a Suspicious Link/i }));
+    expect(screen.getByText(/Step 2 of 2/i)).toBeTruthy();
+
+    // Submit with default clean answers (no money lost, no credentials shared, no APK)
+    fireEvent.click(screen.getByRole('button', { name: /Generate My Prioritized Response Plan/i }));
+
+    expect(screen.getByText(/Urgency: LOW/i)).toBeTruthy();
+    expect(screen.getByText(/Attempted Scam — No Compromise Confirmed/i)).toBeTruthy();
+    const sancharLink = screen.getByRole('link', { name: /https:\/\/sancharsaathi\.gov\.in/i });
+    expect(sancharLink.getAttribute('rel')).toBe('noopener noreferrer');
+  });
+
+  it('walks through quick-triage privacy alert, conditional questions, and tailored response plan with export redaction', () => {
+    window.scrollTo = vi.fn();
+    render(<App />);
+
     expect(screen.getByText(/What happened\? Get clear, prioritized steps/i)).toBeTruthy();
 
     // Privacy guardrail blocks secret patterns in quick helper
@@ -40,6 +66,13 @@ describe('AfterClick Interactive UI Flow', () => {
     const checkboxes = screen.getAllByRole('checkbox');
     fireEvent.click(checkboxes[0]);
     expect(screen.getByText(/1 \/ .* done/i)).toBeTruthy();
+
+    // Summary note privacy warning triggers on card number
+    const noteBox = screen.getByLabelText(/Optional non-sensitive reference note/i);
+    fireEvent.change(noteBox, { target: { value: 'Card 4111 1111 1111 1111' } });
+    expect(screen.getByText(/Sensitive Secret Detected — Export Will Redact Automatically/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Redact Note Now/i }));
+    expect((noteBox as HTMLTextAreaElement).value).toContain('[REDACTED_CARD_NUMBER]');
 
     // Reset session wipes back to landing
     fireEvent.click(screen.getByRole('button', { name: /Clear Session/i }));

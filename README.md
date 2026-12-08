@@ -2,7 +2,8 @@
 
 **Event:** PromptWars × Kotlin User Group Pune (8 December 2026)  
 **Vertical:** Cybersecurity / Digital Safety  
-**Live Deployment:** *(Pending Google Cloud Run deployment — see Deployment Status below)*
+**Container Target:** Google Cloud Run (`Dockerfile` + `nginx.conf`, port `8080`)  
+**Live Deployment Status:** Production container and static bundle are verified locally; live Cloud Run URL requires redeeming event GCP credits and authenticating `gcloud` (see Deployment section below).
 
 ---
 
@@ -81,11 +82,16 @@ npm test
 npm run build
 ```
 
-Production container build (for Cloud Run):
+Production container build & Google Cloud Run deployment:
 
 ```bash
+# Local Docker verification (optional)
 docker build -t afterclick .
 docker run -p 8080:8080 afterclick
+
+# Deploy directly from source to Cloud Run (requires authenticated gcloud CLI + billing-linked project)
+gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com
+gcloud run deploy afterclick --source . --region asia-south1 --allow-unauthenticated
 ```
 
 ---
