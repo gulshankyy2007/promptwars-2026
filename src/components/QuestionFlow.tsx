@@ -5,6 +5,7 @@ import type { IncidentAnswers, ScenarioId } from '../engine/types';
 interface QuestionFlowProps {
   scenarioId: ScenarioId;
   answers: IncidentAnswers;
+  hasGeneratedResults: boolean;
   onChangeAnswer: <K extends keyof IncidentAnswers>(field: K, value: IncidentAnswers[K]) => void;
   onBack: () => void;
   onSubmit: () => void;
@@ -13,6 +14,7 @@ interface QuestionFlowProps {
 export function QuestionFlow({
   scenarioId,
   answers,
+  hasGeneratedResults,
   onChangeAnswer,
   onBack,
   onSubmit,
@@ -66,7 +68,7 @@ export function QuestionFlow({
 
           <button type="button" className="btn btn-secondary btn-sm" onClick={onBack}>
             <ArrowLeft size={15} aria-hidden="true" />
-            Change Scenario
+            Browse Scenarios
           </button>
         </div>
       </aside>
@@ -144,7 +146,9 @@ export function QuestionFlow({
               Back to Scenarios
             </button>
             <button type="submit" className="btn btn-primary">
-              Generate My Prioritized Response Plan
+              {hasGeneratedResults
+                ? 'Update & Generate My Prioritized Response Plan'
+                : 'Generate My Prioritized Response Plan'}
               <ArrowRight size={16} aria-hidden="true" />
             </button>
           </div>

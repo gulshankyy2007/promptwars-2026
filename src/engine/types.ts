@@ -183,3 +183,149 @@ export interface TriageMatch {
   matchedKeywords: string[];
   reason: string;
 }
+
+export type ExposureSurfaceId =
+  | 'money_rails'
+  | 'device_sim'
+  | 'banking_credentials'
+  | 'email_identity'
+  | 'social_contacts';
+
+export type ExposureState =
+  | 'CONFIRMED_COMPROMISE'
+  | 'UNVERIFIED_RISK'
+  | 'VERIFIED_CLEAR'
+  | 'NOT_EXPOSED';
+
+export interface SurfaceAssessment {
+  id: ExposureSurfaceId;
+  title: string;
+  state: ExposureState;
+  summary: string;
+  confirmedFacts: string[];
+  suspicions: string[];
+  unknowns: string[];
+  nextStepHint: string;
+}
+
+export type BankStatementCheck =
+  | 'unchecked'
+  | 'no_debit_found'
+  | 'unauthorized_debit_found'
+  | 'cannot_verify';
+
+export type DeviceContainmentStatus =
+  | 'uncontained'
+  | 'network_isolated'
+  | 'using_clean_device'
+  | 'factory_reset_done'
+  | 'cannot_verify';
+
+export type TelecomSimCheck =
+  | 'unchecked'
+  | 'legitimate_network_issue'
+  | 'duplicate_sim_confirmed'
+  | 'sim_blocked_and_restored'
+  | 'cannot_verify';
+
+export type BankingCredsCheck =
+  | 'unchecked'
+  | 'blocked_and_rotated'
+  | 'cannot_verify';
+
+export type SessionCheckStatus =
+  | 'unchecked'
+  | 'verified_clean'
+  | 'suspicious_activity_found'
+  | 'cannot_verify';
+
+export interface VerificationState {
+  bankStatementCheck: BankStatementCheck;
+  deviceContainment: DeviceContainmentStatus;
+  telecomSimCheck: TelecomSimCheck;
+  bankingCredsCheck: BankingCredsCheck;
+  emailSessionsCheck: SessionCheckStatus;
+  socialSessionsCheck: SessionCheckStatus;
+}
+
+export interface ActionPrerequisite {
+  id: string;
+  label: string;
+  met: boolean;
+}
+
+export interface OrchestratedAction extends ActionRecommendation {
+  status: 'LOCKED' | 'READY' | 'COMPLETED';
+  lockReason?: string;
+  safeAlternative?: string;
+  prerequisites: ActionPrerequisite[];
+  stateEffect?: string;
+}
+
+export interface OrchestratedWorkspace {
+  effectiveContext: IncidentContext;
+  assessment: AssessmentResult;
+  surfaces: SurfaceAssessment[];
+  actions: OrchestratedAction[];
+  hasActiveSafetyLock: boolean;
+  needsBankCheck: boolean;
+  needsDeviceGate: boolean;
+  needsTelecomCheck: boolean;
+  needsBankingCredCheck: boolean;
+  needsEmailCheck: boolean;
+  needsSocialCheck: boolean;
+}
+
+export interface CaseFactInput {
+  incidentDateTime: string;
+  bankAlertDateTime: string;
+  bankOrAppName: string;
+  amountInr: string;
+  utrOrRefId: string;
+  suspectContactOrHandle: string;
+  helpline1930Ack: string;
+  contactDescription: string;
+  userActionsTaken: string;
+}
+
+export type TimelineCategory =
+  | 'reported_event'
+  | 'confirmed_event'
+  | 'suspected_event'
+  | 'user_action'
+  | 'containment_step'
+  | 'unresolved_risk';
+
+export type TimestampSource = 'user_provided' | 'system_generated' | 'missing';
+
+export interface TimelineEntry {
+  id: string;
+  order: number;
+  timeLabel: string;
+  title: string;
+  detail: string;
+  certainty: 'CONFIRMED' | 'SUSPECTED' | 'MISSING';
+  category: TimelineCategory;
+  timestampSource: TimestampSource;
+}
+
+export interface NarrativeValidation {
+  charCount: number;
+  meetsMinLength200: boolean;
+  forbiddenCharsFound: string[];
+  sanitizedText: string;
+  privacyFindings: PrivacyFinding[];
+}
+
+export interface CaseArtifacts {
+  timeline: TimelineEntry[];
+  confirmedFacts: string[];
+  suspectedEvents: string[];
+  missingInformation: string[];
+  remainingRisks: string[];
+  cybercrimeDraftRaw: string;
+  cybercrimeValidation: NarrativeValidation;
+  bankDisputeDraft: string;
+  bankDisputePrivacy: PrivacyCheckResult;
+}
+

@@ -1,5 +1,5 @@
 import { inspectSensitiveData } from './privacy';
-import type { AssessmentResult, PriorityTier } from './types';
+import type { AssessmentResult, PriorityTier, SurfaceAssessment } from './types';
 
 const TIER_LABEL: Record<PriorityTier, string> = {
   IMMEDIATE: 'IMMEDIATE (Do First — 0 to 15 Minutes)',
@@ -12,6 +12,7 @@ export interface SummaryExportOptions {
   result: AssessmentResult;
   completedActionIds: Set<string>;
   completedEvidenceIds: Set<string>;
+  surfaces?: SurfaceAssessment[];
   optionalNote?: string;
   format: 'txt' | 'md';
 }
@@ -20,6 +21,7 @@ export function generateIncidentSummary({
   result,
   completedActionIds,
   completedEvidenceIds,
+  surfaces,
   optionalNote,
   format,
 }: SummaryExportOptions): string {
@@ -36,6 +38,14 @@ export function generateIncidentSummary({
   lines.push(`Urgency Level: ${result.severity}`);
   lines.push(`Primary Guidance: ${result.headline}`);
   lines.push('');
+
+  if (surfaces && surfaces.length > 0) {
+    lines.push(`${h2}Exposure Board Snapshot (5 Surfaces)`);
+    for (const s of surfaces) {
+      lines.push(`- ${s.title}: ${s.state.replace(/_/g, ' ')} — ${s.summary}`);
+    }
+    lines.push('');
+  }
 
   lines.push(`${h2}Context Recorded`);
   for (const item of result.contextSummaryBullets) {

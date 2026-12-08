@@ -1,12 +1,33 @@
-import { AlertTriangle, PhoneCall, RotateCcw, ShieldCheck, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  ClipboardList,
+  Compass,
+  HelpCircle,
+  PhoneCall,
+  RotateCcw,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
 import { useState } from 'react';
+import { BrandLogo } from './BrandLogo';
+
+export type AppStep = 'landing' | 'questions' | 'results';
 
 interface HeaderProps {
+  currentStep: AppStep;
   hasActiveSession: boolean;
+  hasGeneratedResults: boolean;
+  onNavigate: (target: AppStep) => void;
   onReset: () => void;
 }
 
-export function Header({ hasActiveSession, onReset }: HeaderProps) {
+export function Header({
+  currentStep,
+  hasActiveSession,
+  hasGeneratedResults,
+  onNavigate,
+  onReset,
+}: HeaderProps) {
   const [showEmergency, setShowEmergency] = useState(false);
 
   return (
@@ -15,31 +36,56 @@ export function Header({ hasActiveSession, onReset }: HeaderProps) {
         <button
           type="button"
           className="brand-btn"
-          onClick={onReset}
-          title="Return to AfterClick home"
+          onClick={() => onNavigate('landing')}
+          title={
+            hasActiveSession
+              ? 'View scenarios overview (keeps your active session safe)'
+              : 'AfterClick home'
+          }
         >
-          <span className="brand-mark" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M12 2.5L4.5 5.8V11.6C4.5 16.5 7.7 20.9 12 22.3C16.3 20.9 19.5 16.5 19.5 11.6V5.8L12 2.5Z"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M9.5 12.2L11.4 14.1L15.2 9.8"
-                stroke="#5EEAD4"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </span>
-          <span className="brand-text">
-            <span className="brand-name">AfterClick</span>
-            <span className="brand-sub">Cyber Incident Response Assistant • India</span>
-          </span>
+          <BrandLogo variant="on-dark" size="md" showTagline />
         </button>
+
+        <nav className="header-nav" aria-label="Primary application navigation">
+          <button
+            type="button"
+            className={`header-nav-link ${currentStep === 'landing' ? 'active' : ''}`}
+            aria-current={currentStep === 'landing' ? 'page' : undefined}
+            onClick={() => onNavigate('landing')}
+          >
+            <Compass size={14} aria-hidden="true" />
+            <span>Scenarios</span>
+          </button>
+
+          {hasActiveSession && (
+            <>
+              <button
+                type="button"
+                className={`header-nav-link ${currentStep === 'questions' ? 'active' : ''}`}
+                aria-current={currentStep === 'questions' ? 'page' : undefined}
+                onClick={() => onNavigate('questions')}
+              >
+                <HelpCircle size={14} aria-hidden="true" />
+                <span>Questions</span>
+              </button>
+
+              <button
+                type="button"
+                className={`header-nav-link ${currentStep === 'results' ? 'active' : ''}`}
+                aria-current={currentStep === 'results' ? 'page' : undefined}
+                onClick={() => onNavigate('results')}
+                title={
+                  hasGeneratedResults
+                    ? 'Open your prioritized workspace'
+                    : 'Generate & open your prioritized workspace'
+                }
+              >
+                <ClipboardList size={14} aria-hidden="true" />
+                <span>Workspace</span>
+              </button>
+            </>
+          )}
+        </nav>
 
         <div className="header-actions">
           <span
@@ -74,7 +120,7 @@ export function Header({ hasActiveSession, onReset }: HeaderProps) {
               type="button"
               className="btn btn-header-ghost btn-sm"
               onClick={onReset}
-              title="Wipe current answers and return to start"
+              title="Wipe all session answers and return to start"
               aria-label="Clear Session"
             >
               <RotateCcw size={14} aria-hidden="true" />
