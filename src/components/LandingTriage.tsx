@@ -1,7 +1,11 @@
 import {
   AlertCircle,
+  AlertOctagon,
+  AlertTriangle,
   ArrowRight,
+  CheckCircle2,
   FileWarning,
+  Info,
   KeyRound,
   Link2Off,
   PhoneCall,
@@ -18,7 +22,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { matchScenariosFromText } from '../engine/matcher';
 import { inspectSensitiveData } from '../engine/privacy';
 import { SCENARIOS, getScenarioById } from '../engine/scenarios';
-import type { ScenarioDefinition, ScenarioId } from '../engine/types';
+import type { ScenarioDefinition, ScenarioId, SeverityLevel } from '../engine/types';
 
 interface LandingTriageProps {
   onSelectScenario: (scenarioId: ScenarioId) => void;
@@ -33,6 +37,13 @@ const SCENARIO_ICONS: Record<ScenarioId, ReactNode> = {
   account_compromise: <UserX size={20} aria-hidden="true" />,
   sim_swap: <SignalZero size={20} aria-hidden="true" />,
   device_lost_or_scam_contact: <Smartphone size={20} aria-hidden="true" />,
+};
+
+const URGENCY_ICONS: Record<SeverityLevel, ReactNode> = {
+  CRITICAL: <AlertOctagon size={14} aria-hidden="true" />,
+  HIGH: <AlertTriangle size={14} aria-hidden="true" />,
+  MODERATE: <Info size={14} aria-hidden="true" />,
+  LOW: <CheckCircle2 size={14} aria-hidden="true" />,
 };
 
 const QUICK_EXAMPLES = [
@@ -71,7 +82,7 @@ function ScenarioCard({
     >
       <div>
         <div className="scenario-card-top">
-          <span className={`scenario-icon-box scenario-icon-${scenario.defaultUrgencyHint}`}>
+          <span className="scenario-icon-box" aria-hidden="true">
             {SCENARIO_ICONS[scenario.id]}
           </span>
           <div>
@@ -90,12 +101,11 @@ function ScenarioCard({
       </div>
 
       <div className="scenario-footer">
-        <span className="urgency-dot-label">
-          <span
-            className={`urgency-dot urgency-dot-${scenario.defaultUrgencyHint}`}
-            aria-hidden="true"
-          />
-          Typical priority: {scenario.defaultUrgencyHint}
+        <span className="urgency-label">
+          <span className={`urgency-icon-${scenario.defaultUrgencyHint}`}>
+            {URGENCY_ICONS[scenario.defaultUrgencyHint]}
+          </span>
+          Typical urgency: {scenario.defaultUrgencyHint}
         </span>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
           Start assessment
@@ -115,7 +125,6 @@ export function LandingTriage({ onSelectScenario }: LandingTriageProps) {
   const urgentScenarios = GROUP_URGENT_IDS.map((id) => getScenarioById(id));
   const accountScenarios = GROUP_ACCOUNT_IDS.map((id) => getScenarioById(id));
 
-  // Fallback check ensuring all SCENARIOS remain covered if catalog expands
   const groupedCount = urgentScenarios.length + accountScenarios.length;
   const fallbackExtras =
     groupedCount === SCENARIOS.length
@@ -126,8 +135,7 @@ export function LandingTriage({ onSelectScenario }: LandingTriageProps) {
 
   return (
     <div className="landing-stack">
-      {/* Structured Editorial Hero */}
-      <section className="hero-shell">
+      <section className="hero-shell" aria-labelledby="hero-heading">
         <div className="hero-grid">
           <div>
             <div className="eyebrow-row">
@@ -137,8 +145,9 @@ export function LandingTriage({ onSelectScenario }: LandingTriageProps) {
               </span>
             </div>
 
-            <h1 className="hero-title">
-              Clicked a suspicious link, installed an app, or lost money? Know your exact next steps.
+            <h1 id="hero-heading" className="hero-title">
+              Clicked a suspicious link, installed an app, or lost money?{' '}
+              <span className="hero-title-accent">Know your exact next steps.</span>
             </h1>
 
             <p className="hero-lead">
@@ -210,10 +219,9 @@ export function LandingTriage({ onSelectScenario }: LandingTriageProps) {
         </div>
       </section>
 
-      {/* Local Keyword Triage Helper */}
       <section className="card" aria-labelledby="quick-triage-heading">
         <h2 id="quick-triage-heading" className="section-heading">
-          <Search size={17} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
+          <Search size={18} style={{ verticalAlign: 'text-bottom', marginRight: 7 }} aria-hidden="true" />
           Not sure which category fits? Describe what happened (Optional)
         </h2>
         <p className="section-sub">
@@ -234,7 +242,11 @@ export function LandingTriage({ onSelectScenario }: LandingTriageProps) {
           ))}
         </div>
 
+        <label htmlFor="quick-triage-input" className="sr-only">
+          Describe what happened without entering passwords or OTPs
+        </label>
         <textarea
+          id="quick-triage-input"
           className="text-input"
           rows={2}
           value={quickText}
@@ -247,7 +259,7 @@ export function LandingTriage({ onSelectScenario }: LandingTriageProps) {
           <div className="privacy-alert" role="alert">
             <div className="privacy-alert-header">
               <span>
-                <ShieldAlert size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
+                <ShieldAlert size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} aria-hidden="true" />
                 Sensitive Data Detected — Please Remove Immediately
               </span>
               <button
@@ -265,32 +277,33 @@ export function LandingTriage({ onSelectScenario }: LandingTriageProps) {
           </div>
         )}
 
-        {matches.length > 0 && (
-          <div className="match-suggestions">
-            {matches.map((match) => {
-              const sc = getScenarioById(match.scenarioId);
-              return (
-                <div key={match.scenarioId} className="match-item">
-                  <div>
-                    <strong>Suggested: {sc.title}</strong>
-                    <div className="match-reason">{match.reason}</div>
+        <div aria-live="polite">
+          {matches.length > 0 && (
+            <div className="match-suggestions">
+              {matches.map((match) => {
+                const sc = getScenarioById(match.scenarioId);
+                return (
+                  <div key={match.scenarioId} className="match-item">
+                    <div>
+                      <strong>Suggested: {sc.title}</strong>
+                      <div className="match-reason">{match.reason}</div>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-accent btn-sm"
+                      onClick={() => onSelectScenario(sc.id)}
+                    >
+                      Assess This
+                      <ArrowRight size={14} aria-hidden="true" />
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    onClick={() => onSelectScenario(sc.id)}
-                  >
-                    Assess This
-                    <ArrowRight size={14} aria-hidden="true" />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
+                );
+              })}
+            </div>
+          )}
+        </div>
       </section>
 
-      {/* Balanced Grouped Scenario Grids */}
       <section aria-label="Incident categories">
         <div className="scenario-group">
           <div className="scenario-group-header">

@@ -1,19 +1,22 @@
 import {
   AlertOctagon,
+  AlertTriangle,
   ArrowLeft,
   Check,
+  CheckCircle2,
   Copy,
   Download,
   ExternalLink,
   FileText,
+  Info,
   PhoneCall,
   Printer,
   ShieldAlert,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { inspectSensitiveData } from '../engine/privacy';
 import { generateIncidentSummary } from '../engine/summary';
-import type { AssessmentResult, PriorityTier } from '../engine/types';
+import type { AssessmentResult, PriorityTier, SeverityLevel } from '../engine/types';
 
 interface AssessmentViewProps {
   result: AssessmentResult;
@@ -26,6 +29,13 @@ const TIER_META: Record<PriorityTier, { title: string }> = {
   URGENT: { title: 'Priority 2: Urgent Follow-Through (Today / Within 24 Hours)' },
   FOLLOW_UP: { title: 'Priority 3: Formal Bank & Regulatory Follow-Up' },
   HARDENING: { title: 'Priority 4: Recovery & Long-Term Hardening' },
+};
+
+const SEVERITY_ICONS: Record<SeverityLevel, ReactNode> = {
+  CRITICAL: <AlertOctagon size={14} aria-hidden="true" />,
+  HIGH: <AlertTriangle size={14} aria-hidden="true" />,
+  MODERATE: <Info size={14} aria-hidden="true" />,
+  LOW: <CheckCircle2 size={14} aria-hidden="true" />,
 };
 
 export function AssessmentView({
@@ -140,16 +150,23 @@ export function AssessmentView({
         </button>
       </div>
 
-      {/* Classification & Urgency Banner */}
-      <section className={`status-banner status-banner-${result.severity}`}>
+      <section
+        className={`status-banner status-banner-${result.severity}`}
+        aria-labelledby="status-headline"
+      >
         <div className="status-badges">
-          <span className={`badge badge-${result.severity}`}>Urgency: {result.severity}</span>
+          <span className={`badge badge-${result.severity}`}>
+            {SEVERITY_ICONS[result.severity]}
+            Urgency: {result.severity}
+          </span>
           <span className="badge badge-neutral">{result.confirmationLabel}</span>
           <span className="badge badge-neutral">{result.scenarioTitle}</span>
         </div>
 
-        <h1 className="status-headline">{result.headline}</h1>
-        <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
+        <h1 id="status-headline" className="status-headline">
+          {result.headline}
+        </h1>
+        <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 'var(--text-body)' }}>
           {result.confirmationExplanation}
         </p>
 
@@ -179,7 +196,6 @@ export function AssessmentView({
       </section>
 
       <div className="results-split">
-        {/* Main Column: Guardrails + Prioritized Actions + Evidence */}
         <div className="assessment-stack">
           <section
             id="sec-do-not"
@@ -211,7 +227,7 @@ export function AssessmentView({
                   Follow in priority order. Each action explains why it matters and what triggered it.
                 </p>
               </div>
-              <span className="progress-counter">
+              <span className="progress-counter" aria-live="polite">
                 {completedActions.size} / {result.actions.length} done ({progressPct}%)
               </span>
             </div>
@@ -235,13 +251,15 @@ export function AssessmentView({
                         className={`action-card ${isDone ? 'completed' : ''}`}
                       >
                         <div className="action-top">
-                          <input
-                            type="checkbox"
-                            className="action-checkbox no-print"
-                            checked={isDone}
-                            onChange={() => toggleAction(action.id)}
-                            aria-label={`Mark "${action.title}" complete`}
-                          />
+                          <label className="check-hit no-print">
+                            <input
+                              type="checkbox"
+                              className="action-checkbox"
+                              checked={isDone}
+                              onChange={() => toggleAction(action.id)}
+                              aria-label={`Mark "${action.title}" complete`}
+                            />
+                          </label>
                           <div style={{ flex: 1 }}>
                             <h4 className="action-title">{action.title}</h4>
                             <ol className="action-steps">
@@ -286,18 +304,22 @@ export function AssessmentView({
                 const isChecked = completedEvidence.has(ev.id);
                 return (
                   <label key={ev.id} className="evidence-item">
-                    <input
-                      type="checkbox"
-                      className="action-checkbox no-print"
-                      checked={isChecked}
-                      onChange={() => toggleEvidence(ev.id)}
-                    />
+                    <span className="check-hit no-print" style={{ marginTop: '-8px' }}>
+                      <input
+                        type="checkbox"
+                        className="action-checkbox"
+                        checked={isChecked}
+                        onChange={() => toggleEvidence(ev.id)}
+                      />
+                    </span>
                     <span>
-                      <strong style={{ display: 'block', fontSize: '0.93rem' }}>{ev.label}</strong>
+                      <strong style={{ display: 'block', fontSize: 'var(--text-sm)' }}>
+                        {ev.label}
+                      </strong>
                       <span
                         style={{
                           display: 'block',
-                          fontSize: '0.86rem',
+                          fontSize: 'var(--text-sm)',
                           color: 'var(--text-secondary)',
                         }}
                       >
@@ -306,7 +328,7 @@ export function AssessmentView({
                       <span
                         style={{
                           display: 'block',
-                          fontSize: '0.76rem',
+                          fontSize: 'var(--text-xs)',
                           color: 'var(--text-muted)',
                           marginTop: 2,
                         }}
@@ -321,8 +343,7 @@ export function AssessmentView({
           </section>
         </div>
 
-        {/* Right Action Rail: Official Channels + Export + Context */}
-        <aside className="sticky-rail">
+        <aside className="sticky-rail" aria-label="Official channels, export and recorded context">
           <section
             id="sec-channels"
             className="card anchor-section"
@@ -344,14 +365,16 @@ export function AssessmentView({
                   <div className="channel-top">
                     <div>
                       <span className="channel-rank">#{ch.rank}</span>
-                      <strong style={{ fontSize: '0.92rem' }}>{ch.name}</strong>
+                      <strong style={{ fontSize: 'var(--text-sm)' }}>{ch.name}</strong>
                     </div>
                   </div>
-                  <div style={{ fontSize: '0.77rem', color: 'var(--text-muted)', marginBottom: 4 }}>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 4 }}>
                     {ch.authority} &bull; {ch.categoryHint}
                   </div>
-                  <p style={{ margin: '0 0 6px', fontSize: '0.85rem' }}>{ch.actionSummary}</p>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--primary)' }}>
+                  <p style={{ margin: '0 0 6px', fontSize: 'var(--text-sm)' }}>
+                    {ch.actionSummary}
+                  </p>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--accent-hover)' }}>
                     <strong>Why ranked here:</strong> {ch.relevanceReason}
                   </div>
 
@@ -361,6 +384,7 @@ export function AssessmentView({
                         <PhoneCall
                           size={13}
                           style={{ verticalAlign: 'text-bottom', marginRight: 4 }}
+                          aria-hidden="true"
                         />
                         Call {ch.phone}
                       </a>
@@ -370,6 +394,7 @@ export function AssessmentView({
                         <ExternalLink
                           size={13}
                           style={{ verticalAlign: 'text-bottom', marginRight: 4 }}
+                          aria-hidden="true"
                         />
                         {ch.url}
                       </a>
@@ -387,7 +412,11 @@ export function AssessmentView({
             aria-labelledby="export-heading"
           >
             <h2 id="export-heading" className="section-heading">
-              <FileText size={17} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
+              <FileText
+                size={18}
+                style={{ verticalAlign: 'text-bottom', marginRight: 7 }}
+                aria-hidden="true"
+              />
               Save Incident Summary
             </h2>
             <p className="section-sub">
@@ -397,7 +426,12 @@ export function AssessmentView({
 
             <label
               htmlFor="summary-note-input"
-              style={{ display: 'block', fontSize: '0.83rem', fontWeight: 600, marginBottom: 6 }}
+              style={{
+                display: 'block',
+                fontSize: 'var(--text-sm)',
+                fontWeight: 600,
+                marginBottom: 6,
+              }}
             >
               Optional non-sensitive reference note (e.g., Bank name, time, 1930 Ticket ID):
             </label>
@@ -414,7 +448,11 @@ export function AssessmentView({
               <div className="privacy-alert" role="alert">
                 <div className="privacy-alert-header">
                   <span>
-                    <ShieldAlert size={15} style={{ verticalAlign: 'text-bottom', marginRight: 5 }} />
+                    <ShieldAlert
+                      size={15}
+                      style={{ verticalAlign: 'text-bottom', marginRight: 5 }}
+                      aria-hidden="true"
+                    />
                     Sensitive Secret Detected — Export Will Redact Automatically
                   </span>
                   <button
@@ -462,23 +500,37 @@ export function AssessmentView({
                 Print / PDF
               </button>
             </div>
-            {copyError && (
-              <p
-                role="status"
-                style={{
-                  margin: '8px 0 0',
-                  fontSize: '0.82rem',
-                  color: 'var(--critical)',
-                  fontWeight: 600,
-                }}
-              >
-                Clipboard access was blocked by this browser—use Save .txt or Save .md instead.
-              </p>
-            )}
+
+            <div aria-live="polite" style={{ minHeight: 1 }}>
+              {copied && (
+                <p
+                  style={{
+                    margin: '8px 0 0',
+                    fontSize: 'var(--text-xs)',
+                    color: 'var(--success)',
+                    fontWeight: 600,
+                  }}
+                >
+                  Incident summary copied to clipboard.
+                </p>
+              )}
+              {copyError && (
+                <p
+                  style={{
+                    margin: '8px 0 0',
+                    fontSize: 'var(--text-xs)',
+                    color: 'var(--danger)',
+                    fontWeight: 600,
+                  }}
+                >
+                  Clipboard access was blocked by this browser—use Save .txt or Save .md instead.
+                </p>
+              )}
+            </div>
           </section>
 
           <section className="card" aria-labelledby="context-snapshot-heading">
-            <h2 id="context-snapshot-heading" className="section-heading" style={{ fontSize: '0.96rem' }}>
+            <h2 id="context-snapshot-heading" className="section-heading-sm">
               Recorded Assessment Context
             </h2>
             <ul className="context-bullets">

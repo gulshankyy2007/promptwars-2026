@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { Check } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
 import { AssessmentView } from './components/AssessmentView';
 import { Header } from './components/Header';
 import { LandingTriage } from './components/LandingTriage';
@@ -10,9 +11,12 @@ import type { IncidentAnswers, ScenarioId } from './engine/types';
 
 type AppStep = 'landing' | 'questions' | 'results';
 
-function scrollTopImmediate() {
+function scrollTopAndFocus(mainEl: HTMLElement | null) {
   if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
     window.scrollTo(0, 0);
+  }
+  if (mainEl && typeof window !== 'undefined') {
+    window.requestAnimationFrame(() => mainEl.focus());
   }
 }
 
@@ -20,12 +24,13 @@ export function App() {
   const [step, setStep] = useState<AppStep>('landing');
   const [selectedScenario, setSelectedScenario] = useState<ScenarioId | null>(null);
   const [answers, setAnswers] = useState<IncidentAnswers | null>(null);
+  const mainRef = useRef<HTMLElement | null>(null);
 
   const handleSelectScenario = (scenarioId: ScenarioId) => {
     setSelectedScenario(scenarioId);
     setAnswers(buildInitialAnswers(scenarioId));
     setStep('questions');
-    scrollTopImmediate();
+    scrollTopAndFocus(mainRef.current);
   };
 
   const handleChangeAnswer = <K extends keyof IncidentAnswers>(
@@ -43,14 +48,14 @@ export function App() {
 
   const handleSubmitQuestions = () => {
     setStep('results');
-    scrollTopImmediate();
+    scrollTopAndFocus(mainRef.current);
   };
 
   const handleReset = () => {
     setStep('landing');
     setSelectedScenario(null);
     setAnswers(null);
-    scrollTopImmediate();
+    scrollTopAndFocus(mainRef.current);
   };
 
   const assessmentResult = useMemo(() => {
@@ -63,31 +68,52 @@ export function App() {
 
   return (
     <div>
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
+
       <Header hasActiveSession={step !== 'landing'} onReset={handleReset} />
 
-      <main className="container main-content">
+      <main
+        id="main-content"
+        ref={mainRef}
+        tabIndex={-1}
+        className="container main-content"
+      >
         {step !== 'landing' && (
-          <nav className="stepper-bar no-print" aria-label="Assessment progress">
-            <span className="stepper-item done">
-              <span className="stepper-dot">1</span>
-              <span>Incident Selected</span>
-            </span>
-            <span className="stepper-sep" aria-hidden="true">
-              /
-            </span>
-            <span
-              className={`stepper-item ${step === 'questions' ? 'active' : 'done'}`}
-            >
-              <span className="stepper-dot">2</span>
-              <span>Context Questions</span>
-            </span>
-            <span className="stepper-sep" aria-hidden="true">
-              /
-            </span>
-            <span className={`stepper-item ${step === 'results' ? 'active' : ''}`}>
-              <span className="stepper-dot">3</span>
-              <span>Response Plan</span>
-            </span>
+          <nav className="stepper-nav no-print" aria-label="Assessment progress">
+            <ol className="stepper-list">
+              <li className="stepper-item done">
+                <span className="stepper-dot" aria-hidden="true">
+                  <Check size={13} />
+                </span>
+                <span>1. Incident Selected</span>
+              </li>
+              <li className="stepper-sep" aria-hidden="true">
+                /
+              </li>
+              <li
+                className={`stepper-item ${step === 'questions' ? 'active' : 'done'}`}
+                aria-current={step === 'questions' ? 'step' : undefined}
+              >
+                <span className="stepper-dot" aria-hidden="true">
+                  {step === 'results' ? <Check size={13} /> : '2'}
+                </span>
+                <span>2. Context Questions</span>
+              </li>
+              <li className="stepper-sep" aria-hidden="true">
+                /
+              </li>
+              <li
+                className={`stepper-item ${step === 'results' ? 'active' : ''}`}
+                aria-current={step === 'results' ? 'step' : undefined}
+              >
+                <span className="stepper-dot" aria-hidden="true">
+                  3
+                </span>
+                <span>3. Response Plan</span>
+              </li>
+            </ol>
           </nav>
         )}
 
@@ -108,7 +134,7 @@ export function App() {
             result={assessmentResult}
             onEditAnswers={() => {
               setStep('questions');
-              scrollTopImmediate();
+              scrollTopAndFocus(mainRef.current);
             }}
             onStartOver={handleReset}
           />

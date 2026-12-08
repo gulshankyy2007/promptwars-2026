@@ -22,31 +22,31 @@ export function QuestionFlow({
 
   return (
     <div className="workspace-split">
-      {/* Left Sticky Context Sidebar */}
       <aside className="sticky-rail" aria-label="Selected incident context">
         <div className="card">
           <span className="badge badge-neutral" style={{ marginBottom: 10 }}>
             Context Assessment
           </span>
-          <h1 style={{ margin: '0 0 8px', fontSize: '1.22rem', lineHeight: 1.3 }}>
+          <h1 style={{ margin: '0 0 8px', fontSize: 'var(--text-h2)', lineHeight: 1.28 }}>
             {scenario.title}
           </h1>
-          <p style={{ margin: '0 0 14px', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
+          <p style={{ margin: '0 0 14px', fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
             {scenario.description}
           </p>
 
           <div
+            aria-live="polite"
             style={{
-              padding: '10px 12px',
+              padding: '11px 13px',
               borderRadius: '8px',
-              background: 'var(--bg)',
+              background: 'var(--surface-inset)',
               border: '1px solid var(--border-subtle)',
-              fontSize: '0.84rem',
+              fontSize: 'var(--text-sm)',
               marginBottom: 14,
             }}
           >
             <strong>{visibleQuestions.length} adaptive questions</strong> currently apply. Changing
-            an answer automatically shows or hides follow-up questions and changes action priority.
+            an answer automatically shows or hides follow-up questions and adjusts action priority.
           </div>
 
           <div
@@ -54,9 +54,10 @@ export function QuestionFlow({
               display: 'flex',
               alignItems: 'flex-start',
               gap: 8,
-              fontSize: '0.8rem',
-              color: 'var(--low)',
+              fontSize: 'var(--text-xs)',
+              color: 'var(--success)',
               marginBottom: 16,
+              fontWeight: 500,
             }}
           >
             <ShieldCheck size={16} style={{ flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
@@ -70,7 +71,6 @@ export function QuestionFlow({
         </div>
       </aside>
 
-      {/* Right Guided Question Stack */}
       <section aria-label="Follow-up context questions">
         <form
           onSubmit={(e) => {

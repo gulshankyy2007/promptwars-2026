@@ -28,7 +28,7 @@ export function Header({ hasActiveSession, onReset }: HeaderProps) {
               />
               <path
                 d="M9.5 12.2L11.4 14.1L15.2 9.8"
-                stroke="currentColor"
+                stroke="#5EEAD4"
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -43,13 +43,11 @@ export function Header({ hasActiveSession, onReset }: HeaderProps) {
 
         <div className="header-actions">
           <span
-            className="privacy-pill"
+            className="header-privacy-pill"
             title="Runs strictly in browser memory. Nothing is sent to any server."
           >
             <ShieldCheck size={14} aria-hidden="true" />
-            <span>
-              100% Local<span className="privacy-pill-text-long"> • Zero Data Stored</span>
-            </span>
+            <span>100% Local • Zero Data Stored</span>
           </span>
 
           <button
@@ -74,7 +72,7 @@ export function Header({ hasActiveSession, onReset }: HeaderProps) {
           {hasActiveSession && (
             <button
               type="button"
-              className="btn btn-ghost btn-sm"
+              className="btn btn-header-ghost btn-sm"
               onClick={onReset}
               title="Wipe current answers and return to start"
               aria-label="Clear Session"
@@ -96,10 +94,10 @@ export function Header({ hasActiveSession, onReset }: HeaderProps) {
         >
           <div className="container emergency-drawer-grid">
             <div className="emergency-drawer-copy">
-              <h2>
+              <p className="emergency-drawer-title">
                 <AlertTriangle size={16} aria-hidden="true" />
                 Lost Money via UPI, Card, or Net Banking? Call 1930 Immediately
-              </h2>
+              </p>
               <p>
                 Keep ready: <strong>12-digit UTR / Transaction ID</strong>, bank name, deducted
                 amount, and timestamp. Also report on{' '}

@@ -1,7 +1,7 @@
 export function SafetyDisclaimer() {
   return (
     <footer className="safety-footer">
-      <h3>Important Scope &amp; Safety Boundaries</h3>
+      <h2>Important Scope &amp; Safety Boundaries</h2>
       <p style={{ margin: '0 0 8px' }}>
         AfterClick is an independent deterministic triage assistant built around published official
         Indian advisories (I4C / 1930, RBI Customer Protection Guidelines, NPCI, CERT-In, and DoT
